@@ -2,8 +2,8 @@
 
 **Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability**
 
-> **Status:** Milestone 1 (Repository Foundation, Dataset Licensing, and Environment Setup) — In Progress.
-> **Scope Notice:** Only Milestone 1 foundation, governance documentation, and the standard-library dataset manifest CLI are implemented. Streaming, database persistence, ML training, API, UI, and Docker orchestration are proposed for later milestones and are not implemented yet.
+> **Status:** Milestone 2 (Data Contracts and Data Reliability) — In Progress (pending independent mentor verification). Milestone 1 completed at verified commit `4619631`.
+> **Scope Notice:** Milestones 1 and 2 (governance, dataset manifest CLI, typed data contracts, deterministic identity, quarantine, and streaming quality audit CLI) are implemented in the Python standard library. Replay engine, Kafka, PostgreSQL, ML training, API, UI, and Docker orchestration are not implemented yet.
 
 ---
 
@@ -19,12 +19,18 @@ DataStack is an independent portfolio engineering system (Project 02 of the Stac
 
 ---
 
-## Architecture (Proposed M2–M14 Target vs. M1 Implemented)
+## Architecture (M1 Completed, M2 Implemented, Proposed M3–M14 Target)
 
-### Implemented in Milestone 1
+### Completed in Milestone 1 (`4619631`)
 - Governance, security, licensing, and dependency records (`SPEC.md`, `DATA_LICENSES.md`, `SECURITY.md`, `THIRD_PARTY_NOTICES.md`, `LICENSE`, `requirements-dev.lock`).
-- Standard-library dataset manifest CLI (`datastack.manifest`) that inspects local CSV files to compute SHA-256 checksums, actual column schemas, actual row counts, actual label distributions, and explicit unverified provenance/licensing metadata.
-- Automated `pytest` verification suite using isolated, explicitly labeled test fixtures (no fabricated financial transactions).
+- Standard-library dataset manifest CLI (`datastack.manifest`) with strict CSV parsing, checksum-bound local reference provenance, and `--output` immutability guards.
+- Automated `pytest` verification suite (`38 passed in 0.51s` independent verification).
+
+### Implemented in Milestone 2 (In Progress — Pending Mentor Verification)
+- Typed, versioned standard-library contracts (`datastack.contracts`): `TransactionEvent` (`schema_version="1.0"`, `dataset_sha256`, 1-based `source_row_id`, deterministic `event_id`, relative `Time`, `Amount`, immutable `MappingProxyType` `V1`–`V28`, optional `replay_run_id`/`processing_timestamp_utc`) and separate `GroundTruthLabel` linked by `event_id`. `Class` never appears in `to_inference_payload()`.
+- Deterministic identity algorithm: `sha256(f"{dataset_sha256.lower()}:row:{source_row_id}".encode("utf-8")).hexdigest()` with strict `\A[0-9a-fA-F]{64}\Z` `fullmatch` checksum validation.
+- Strict validation & redacted quarantine (`QuarantineRecord` / `FieldError`) with stable reason codes, `OverflowError` handling, and atomic temporary-file quarantine writes (no raw payload logging).
+- Streaming data quality audit CLI (`datastack.audit`) verifying SHA-256 against the M1 reference, reconciling `total_inspected == valid_records + rejected_records`, tracking missing/non-finite values, `Time` ordering violations, duplicate `event_id`s, and informational duplicate numeric rows computed from canonical validated floats (never deduplicating genuine rows). Exact duplicate tracking uses `O(n)` memory in the number of valid records.
 
 ### Proposed Future Architecture (Not Yet Implemented)
 - **Offline Training Path:** Quality audit -> chronological split -> training-only preprocessing -> class-weighted supervised models (`LogisticRegression`, `RandomForest`, `XGBoost`) + optional `IsolationForest` -> validation thresholding/calibration -> untouched held-out evaluation -> MLflow registry.
@@ -40,12 +46,13 @@ See [SPEC.md](SPEC.md) and [ROADMAP.md](ROADMAP.md) for full details.
 |---|---|
 | OS / Shell | Windows PowerShell |
 | Python | 3.11.0 (`.venv`) |
-| Test Runner | `pytest 9.2.0` (verified; see M1 evidence & [LEARNING_LOG.md](LEARNING_LOG.md)) |
+| Test Runner | `pytest 9.2.0` (`83 passed in 1.26s` after M2 mentor corrections) |
 | Git Branch / Remote | `main` -> `https://github.com/thekartikingle/DataStack.git` |
 | Original Code License | `Apache-2.0` |
 | Dataset (`data/raw/creditcard.csv`) | **Acquired locally** (`150828752` bytes; local reference SHA-256 `76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89`) |
 | Measured Local Dataset Counts | `31` columns; `284807` rows (`284315` legitimate `Class=0`, `492` fraud `Class=1`, `0.172749%` prevalence) |
 | Dataset License Review | **ODbL 1.0 & DbCL 1.0 reviewed (`2026-12-29`)** — Kaggle declaration `"Database: Open Database, Contents: Database Contents"`; local-only project policy (`redistribution_permitted=False`); public outputs require separate publication review |
+| M2 Quality Audit (`data/raw/creditcard.csv`) | `284807` inspected, `284807` valid, `0` rejected, `reconciled=True`, `0` missing/non-finite, `0` `Time` ordering violations, `0` duplicate `event_id`s, `1081` duplicate numeric rows (informational; not deduplicated) |
 
 ---
 
@@ -71,6 +78,20 @@ Inspect a specific CSV file as JSON:
 .\.venv\Scripts\python.exe -m datastack.manifest --path data/raw/creditcard.csv --format json
 ```
 
+### Running the Dataset Quality Audit CLI (M2)
+
+Run the streaming quality audit against the local dataset (human-readable):
+
+```powershell
+.\.venv\Scripts\python.exe -m datastack.audit
+```
+
+Run as JSON (with optional gitignored quarantine JSONL output):
+
+```powershell
+.\.venv\Scripts\python.exe -m datastack.audit --path data/raw/creditcard.csv --format json --quarantine-output outputs/quarantine.jsonl
+```
+
 ### Running Tests
 
 ```powershell
@@ -79,17 +100,21 @@ Inspect a specific CSV file as JSON:
 
 ---
 
-## Repository Structure (Milestone 1)
+## Repository Structure (Milestone 2)
 
 ```text
 DataStack/
 ├── datastack/
 │   ├── __init__.py
-│   └── manifest.py          # Standard-library dataset manifest builder & CLI
+│   ├── audit.py             # Streaming quality audit & CLI (M2)
+│   ├── contracts.py         # Versioned contracts, identity & quarantine (M2)
+│   └── manifest.py          # Standard-library dataset manifest builder & CLI (M1)
 ├── tests/
-│   └── test_manifest.py     # Pytest suite using isolated test fixtures
-├── .gitignore               # Excludes data, artifacts, secrets, venvs, caches
-├── DATA_LICENSES.md         # Dataset provenance, restrictions & verification status
+│   ├── test_audit.py        # Quality audit, reconciliation & CLI tests (M2)
+│   ├── test_contracts.py    # Contract, identity & quarantine tests (M2)
+│   └── test_manifest.py     # Manifest & safety regression tests (M1)
+├── .gitignore               # Excludes data, artifacts, secrets, venvs, caches, outputs
+├── DATA_LICENSES.md         # Dataset provenance, licensing review & policy
 ├── LEARNING_LOG.md          # Engineering & learning checkpoints
 ├── LICENSE                  # Apache-2.0 original code license
 ├── pyproject.toml           # Package metadata & pytest configuration

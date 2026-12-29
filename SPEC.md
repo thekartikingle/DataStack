@@ -2,7 +2,7 @@
 
 **Canonical Name:** DataStack
 **Product:** Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability
-**Status:** Milestone 1 (Repository Foundation, Dataset Licensing and Environment Setup) — Specification derived from `Project_HQ.md` and `DataStack_Project_Handoff.md` (29 December 2026).
+**Status:** Milestone 2 (Data Contracts and Data Reliability) — In Progress. Milestone 1 completed and verified at commit `4619631` (38 passed in 0.51s independent user terminal verification; local dataset SHA-256 `76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89`).
 **Important Evidence Boundary:** Unless explicitly marked as verified in the local environment, system architecture, downstream tools, pipeline components, and the 14-milestone roadmap below represent **proposed design specifications**, not implemented code or measured results.
 
 ---
@@ -36,7 +36,7 @@ Target operational capabilities:
 - **No Customer/Account Claims on Initial Dataset:** The candidate dataset lacks customer IDs, merchant names, locations, devices, or account histories; avoid customer-level credit decisions, account-level risk claims, or Redis customer-velocity checks on the initial dataset.
 
 ### 1.4 Non-Negotiable Engineering Rules
-1. **Build only the current milestone** (`M1` only; no Kafka, PostgreSQL, ML training, FastAPI, React, Docker provisioning, cloud deployment, or M2+ features in M1).
+1. **Build only the current milestone** (`M2` only; no Kafka, PostgreSQL, ML training, replay engine, FastAPI, React, Docker provisioning, cloud deployment, or M3+ features in M2).
 2. **Never invent data, labels, metrics, or results:** Do not fabricate financial transaction records (no PaySim/BAF synthetic data presented as historical fact). Every measured number must come from an actual repository script.
 3. **Chronological splitting:** Split datasets chronologically (respecting the two-day historical boundary).
 4. **Leakage prevention:** Fit preprocessing strictly on training data only.
@@ -60,21 +60,22 @@ Target operational capabilities:
 - **Alternate Catalog:** `https://www.openml.org/search?id=1597&type=data`
 - **Expected Local Path:** `data/raw/creditcard.csv` (gitignored, immutable local copy)
 
-### 2.2 Source-Reported Facts (Unverified Locally Until Dataset Acquisition)
-From HQ research (`DataStack_Project_Handoff.md`):
-- Reported 284,807 European cardholder transactions over two days in September 2013.
-- Reported 492 fraud-labeled transactions and 284,315 legitimate transactions (~0.172% fraud prevalence).
-- Columns reported:
+### 2.2 Verified Local Reference Facts (M1 Evidence)
+Local inspection of `data/raw/creditcard.csv` (`2026-12-29`, verified by PowerShell SHA-256 and `datastack.manifest`):
+- File size: `150828752` bytes; SHA-256: `76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89` (local reference identity only, not independent cryptographic publisher authentication).
+- Measured schema/counts: `31` columns; `284807` rows (`284315` legitimate `Class=0`, `492` fraud `Class=1`, `0.172749%` prevalence).
+- Columns:
   - `Time`: elapsed seconds from first transaction (relative time, not an absolute wall-clock timestamp).
   - `V1`–`V28`: anonymized numerical PCA-derived features (original semantic attributes and publisher PCA procedure are undisclosed; never invent interpretations such as location or merchant).
   - `Amount`: recorded transaction amount (currency unspecified; do not invent currency conversion).
   - `Class`: binary historical label (`1` = fraud, `0` = legitimate).
-- **Local Verification Rule:** Do not hardcode these statistics in code or report them as locally measured until `data/raw/creditcard.csv` is authorized, acquired, and scanned by the repository manifest tool.
+- **Local Verification Rule:** Never hardcode dataset counts or quality audit results in code; always compute dynamically from the actual file.
 
 ### 2.3 Licensing and Redistribution Rules
-- Previous metadata check identified `Database: Open Database / Contents: Database Contents` (ODbL summary reference: `https://opendatacommons.org/licenses/odbl/summary/`), while the exact active publisher license field was not directly retrieved.
-- **M1 Governance Requirement:** Unknown metadata (acquisition date, exact confirmed license text/version, local checksum, local row/label counts) must remain explicitly `unverified` or `pending` until verified directly from authorized acquisition and local file inspection.
-- Do not download without authorized access; do not redistribute raw datasets, derived replay files, or restricted artifacts in Git or public deployments without confirmed license permission.
+- Kaggle publisher declaration verified (`2026-12-29`): `"Database: Open Database, Contents: Database Contents"`.
+- Full ODbL 1.0 (`https://opendatacommons.org/licenses/odbl/1-0/`; Sections `2.3`, `3.1`, `4.3`, `4.4–4.6`) and DbCL 1.0 (`https://opendatacommons.org/licenses/dbcl/1-0/`) texts reviewed.
+- `redistribution_permitted=False` is retained as a DataStack **local-only project policy** (not a blanket ODbL prohibition); public outputs require separate publication review. Unknown `acquisition_date` and `dataset_version` remain `unverified`.
+- Do not commit or redistribute raw datasets, derived replay files, or restricted artifacts in Git or container images.
 
 ### 2.4 Data Governance Lifecycle
 - Maintain a machine-generated dataset manifest capturing: publisher, source URL, retrieval/acquisition date (if verified), version, SHA-256 checksum, actual CSV schema, actual row count, actual label distribution, license/usage restrictions, attribution, retention policy, and permitted output policy.
@@ -120,12 +121,12 @@ From HQ research (`DataStack_Project_Handoff.md`):
 
 ---
 
-## 4. Proposed 14-Milestone Roadmap (M1 Active)
+## 4. Proposed 14-Milestone Roadmap (M2 Active)
 
 | # | Milestone | Minimum Acceptance / Evidence | Status |
 |---:|---|---|---|
-| 1 | Repository foundation and dataset licensing | Confirm license/provenance and exact source, environment prerequisites, no secrets/data in Git, governance docs, manifest CLI, reproducible tests | In Progress |
-| 2 | Data contracts and data reliability | Schema/validation on genuine records, explicit invalid inputs, deterministic identity, quarantine, regression tests | Planned |
+| 1 | Repository foundation and dataset licensing | Governance docs, ODbL 1.0 & DbCL 1.0 review, local dataset SHA-256 verification, manifest CLI, `pytest` suite | Completed (`4619631`, 38 passed in 0.51s) |
+| 2 | Data contracts and data reliability | Typed contracts, deterministic `event_id`, label isolation, structured quarantine, streaming quality audit CLI, regression tests | In Progress |
 | 3 | Historical replay | Preserve source values/order/time, bounded adjustable replay, run identity, verified counts | Planned |
 | 4 | Kafka streaming / durable processing | Real producer/consumers and topics, restart/redelivery/offset behavior, observable lag, tests | Planned |
 | 5 | PostgreSQL storage and lineage | Migrations, constraints, traceable source/run, idempotence, recovery reconciliation, DB permissions | Planned |
@@ -141,31 +142,11 @@ From HQ research (`DataStack_Project_Handoff.md`):
 
 ---
 
-## 5. Milestone 1 Specific Scope & Deliverables
+## 5. Milestone 2 Specific Scope & Deliverables
 
-1. **Workspace & Environment Verification:** Python 3.11.0 in existing `.venv`, `pytest 9.2.0`, Windows PowerShell, Git branch `main`, remote `https://github.com/thekartikingle/DataStack.git`. Do not recreate repo/venv or install new dependencies.
-2. **Governance & Documentation Files:**
-   - `SPEC.md` (this specification)
-   - `README.md`
-   - `ROADMAP.md`
-   - `LEARNING_LOG.md`
-   - `SECURITY.md`
-   - `DATA_LICENSES.md`
-   - `THIRD_PARTY_NOTICES.md`
-   - `LICENSE` (Apache-2.0)
-   - `.gitignore` (datasets, derived data, model artifacts, credentials, venvs, caches, restricted outputs)
-   - `pyproject.toml`
-   - Development dependency lock file (`requirements-dev.lock` recorded from actual `.venv` `pip freeze` / installed metadata)
-3. **Minimal Python Package (`datastack`):**
-   - Clean `src/datastack/` layout (or minimal package layout configured in `pyproject.toml`), standard-library only (no external runtime dependencies).
-   - Dataset manifest module and CLI (`python -m datastack.manifest ...` or entry point) calculating from an actual CSV file:
-     - SHA-256 checksum
-     - Actual CSV schema (column names in exact order, column count)
-     - Actual row count
-     - Actual label distribution (`Class` value counts / unknown-nonbinary handling without hardcoding)
-     - Dataset provenance and licensing metadata (explicitly marking unverified metadata as `unverified`, never hardcoding dataset statistics)
-     - Support JSON and human-readable output, plus graceful handling of missing dataset file (`data/raw/creditcard.csv` absent -> clear pending/not-found status without fabricating counts).
-4. **Tests (`tests/`):**
-   - Pytest suite covering manifest calculation, missing files, malformed CSV inputs, invalid headers, invalid labels, deterministic checksums, CLI output/exit codes, and explicit unverified metadata defaults.
-   - Use isolated, explicitly labeled test fixtures only (synthetic minimal schema/edge-case test fixtures, never fabricated financial transaction records).
-5. **Out of Scope for M1:** Kafka, PostgreSQL, ML training, FastAPI, React, Docker provisioning, cloud deployment, M2+ features, installing dependencies, committing or pushing.
+1. **Typed Versioned Contracts (`datastack/contracts.py`):** Standard-library frozen dataclasses for `TransactionEvent` (`schema_version="1.0"`, `dataset_sha256`, 1-based `source_row_id`, deterministic `event_id`, relative `Time`, `Amount`, `V1`–`V28`, optional `replay_run_id` / `processing_timestamp_utc`) and separate `GroundTruthLabel` linked by `event_id`. `Class` must never appear in `to_inference_payload()`.
+2. **Deterministic Event Identity:** `event_id = sha256(f"{dataset_sha256.lower()}:row:{source_row_id}".encode("utf-8")).hexdigest()` with strict checksum format and positive non-boolean `source_row_id` validation.
+3. **Validation & Quarantine:** Strict validation of schema version, required/unexpected fields, non-boolean finite numeric values, non-negative `Time` and `Amount`, and exact binary `Class`. Invalid records produce redacted `QuarantineRecord` entries with stable reason codes and field-level errors (no raw payload logging).
+4. **Streaming Quality Audit CLI (`datastack/audit.py`):** Streams `data/raw/creditcard.csv`, verifies SHA-256 against the M1 reference (`VERIFIED_ULB_SHA256`), preserves 1-based row numbering, computes reconciliation (`total_inspected == valid_records + rejected_records`), failure counts by reason, missing/non-finite counts, `Time` ordering violations, duplicate `event_id` counts, and informational duplicate numeric row counts without deduplicating genuine records. Reuses `datastack.manifest` safe-output validation.
+5. **Testing (`tests/test_contracts.py`, `tests/test_audit.py`):** Preserve all 38 M1 tests and add contract, identity, label-isolation, quarantine, reconciliation, checksum-mismatch, malformed-CSV, output-safety, and CLI tests using isolated synthetic boundary fixtures only.
+6. **Out of Scope for M2:** Kafka, PostgreSQL, ML training, replay engine execution, FastAPI, React, Docker provisioning, cloud deployment, installing dependencies, committing or pushing.

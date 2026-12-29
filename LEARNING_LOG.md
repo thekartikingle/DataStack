@@ -3,7 +3,7 @@
 ## Milestone 1 — Repository Foundation, Dataset Licensing, and Environment Setup
 
 **Date:** 29 December 2026
-**Status:** In Progress (pending final Git verification; code, licensing review, and dataset inspection complete)
+**Status:** Completed (verified commit `4619631`; independent tests `38 passed in 0.51s`)
 
 ### What Was Built & Verified
 - Translated the master project handoff into [SPEC.md](SPEC.md) separating finalized constraints from proposed M2–M14 architecture.
@@ -23,5 +23,36 @@
 3. **ODbL 1.0 Share-Alike Boundaries:** Distinguishing internal/local use (Section 4.5) and Produced Work attribution notices (Section 4.3) from public Derivative Database Share-Alike triggers (Sections 4.4 and 4.6).
 4. **Checksum Identity Limits:** Separating local byte-identity verification from upstream publisher authentication.
 
-### Open Item Before Closing M1
-- Final Git staging review, commit to `main`, and push verification.
+### M1 Verification Closure
+- Final Git staging, commit `4619631`, and independent terminal verification (`38 passed in 0.51s`) completed.
+
+---
+
+## Milestone 2 — Data Contracts and Data Reliability
+
+**Date:** 29 December 2026
+**Status:** In Progress (pending independent mentor verification)
+
+### What Was Built
+- Added [datastack/contracts.py](datastack/contracts.py): frozen standard-library `TransactionEvent` (`schema_version="1.0"`, `dataset_sha256`, 1-based `source_row_id`, deterministic `event_id`, relative `Time`, `Amount`, `V1`–`V28`, optional `replay_run_id`/`processing_timestamp_utc`), separate `GroundTruthLabel` linked by `event_id`, stable `ReasonCode` constants, redacted `FieldError`/`QuarantineRecord`, and strict non-repairing `validate_record(...)`.
+- Added [datastack/audit.py](datastack/audit.py): streaming quality audit and CLI (`python -m datastack.audit`) reusing `datastack.manifest` safe-output guards, verifying dataset SHA-256 against the M1 reference, reconciling `total_inspected == valid_records + rejected_records`, tracking missing/non-finite counts, `Time` ordering violations, duplicate `event_id`s, and informational duplicate numeric rows.
+- Added isolated synthetic boundary test suites (`tests/test_contracts.py`, `tests/test_audit.py`) while preserving all 38 M1 regression tests.
+
+### Actual M2 Verification Evidence (`2026-12-29`)
+- **Test Suite:** `.\.venv\Scripts\python.exe -m pytest -q` -> `83 passed in 1.26s` (preserving all 38 M1 tests plus M2 contract, audit, and mentor-correction regressions).
+- **Genuine Dataset Quality Audit:** `.\.venv\Scripts\python.exe -m datastack.audit`
+  - `Dataset SHA-256`: `76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89` (`Checksum Verified: True`)
+  - `Total Inspected`: `284807`, `Valid Records`: `284807`, `Rejected Records`: `0`, `Reconciled`: `True`
+  - `Failure Counts`: `{}` (`Missing Values: 0`, `Non-Finite Values: 0`, `Time Ordering Violations: 0`, `Duplicate Event IDs: 0`)
+  - `Duplicate Numeric Rows`: `1081` (informational, computed from canonical validated floats; not deduplicated)
+- **Memory Complexity:** Exact duplicate tracking (`seen_event_ids` and `seen_numeric_fingerprints`) uses `O(n)` memory in the number of valid records.
+
+### Key Concepts Practiced
+1. **Label Isolation by Construction:** `Class` is modeled in `GroundTruthLabel` and structurally excluded from `TransactionEvent.to_inference_payload()`.
+2. **True Immutability:** `MappingProxyType` over a defensive copy prevents post-construction mutation of `v_features`.
+3. **Strict Checksum & Overflow Bounds:** Using `\A...\Z` with `fullmatch` rejects trailing newlines; catching `OverflowError` handles arbitrarily large Python integers cleanly.
+4. **Canonical Numeric Fingerprinting:** Hashing validated floats (normalizing `-0.0` to `0.0`) counts equivalent numeric representations consistently without deduplicating genuine source rows.
+5. **Atomic Quarantine & Alias Protection:** Writing quarantine JSONL to a sibling temp file with `os.replace` on reconciled completion prevents partial outputs or overwriting prior valid files; `os.path.samefile` blocks report/quarantine hardlink aliases.
+
+### Remaining Open Item Before Closing M2
+- Independent mentor verification, review of staged files, and Git commit/push.

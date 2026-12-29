@@ -1,11 +1,11 @@
 # DataStack Roadmap
 
-This roadmap tracks the proposed 14-milestone delivery plan from [SPEC.md](SPEC.md). Milestone 1 is currently in implementation; Milestones 2–14 remain proposed design targets until verified with implemented code and test evidence.
+This roadmap tracks the proposed 14-milestone delivery plan from [SPEC.md](SPEC.md). Milestone 1 is completed (`4619631`); Milestone 2 is in progress; Milestones 3–14 remain proposed design targets until verified with implemented code and test evidence.
 
 | # | Milestone | Minimum Acceptance / Evidence | Status |
 |---:|---|---|---|
-| 1 | Repository foundation and dataset licensing | Confirm license/provenance and exact source, environment prerequisites, no secrets/data in Git, governance docs, standard-library manifest CLI, reproducible tests | In Progress (pending final Git verification; local dataset SHA-256 `76274b69...`, ODbL 1.0 & DbCL 1.0 reviewed, 284807 rows measured) |
-| 2 | Data contracts and data reliability | Schema/validation on genuine records, explicit invalid inputs, deterministic identity (`event_id`), quarantine, regression tests | Planned |
+| 1 | Repository foundation and dataset licensing | Confirm license/provenance and exact source, environment prerequisites, no secrets/data in Git, governance docs, standard-library manifest CLI, reproducible tests | Completed (`4619631`; 38 passed in 0.51s independent verification; SHA-256 `76274b69...`; ODbL 1.0 & DbCL 1.0 reviewed) |
+| 2 | Data contracts and data reliability | Schema/validation on genuine records, explicit invalid inputs, deterministic identity (`event_id`), quarantine, streaming quality audit CLI, regression tests | In Progress (pending independent mentor verification) |
 | 3 | Historical replay | Preserve source values/order/`Time`, bounded adjustable replay, `replay_run_id`, verified record counts | Planned |
 | 4 | Kafka streaming / durable processing | Real producer/consumers and topics, restart/redelivery/offset behavior, observable lag, integration tests | Planned |
 | 5 | PostgreSQL storage and lineage | Migrations, constraints, traceable source/run, idempotence, recovery reconciliation, scoped DB permissions | Planned |
