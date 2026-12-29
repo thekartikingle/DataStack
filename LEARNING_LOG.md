@@ -31,7 +31,7 @@
 ## Milestone 2 — Data Contracts and Data Reliability
 
 **Date:** 29 December 2026
-**Status:** In Progress (pending independent mentor verification)
+**Status:** Completed (verified commit `b185254`; independent tests `83 passed in 0.92s`)
 
 ### What Was Built
 - Added [datastack/contracts.py](datastack/contracts.py): frozen standard-library `TransactionEvent` (`schema_version="1.0"`, `dataset_sha256`, 1-based `source_row_id`, deterministic `event_id`, relative `Time`, `Amount`, `V1`–`V28`, optional `replay_run_id`/`processing_timestamp_utc`), separate `GroundTruthLabel` linked by `event_id`, stable `ReasonCode` constants, redacted `FieldError`/`QuarantineRecord`, and strict non-repairing `validate_record(...)`.
@@ -54,5 +54,29 @@
 4. **Canonical Numeric Fingerprinting:** Hashing validated floats (normalizing `-0.0` to `0.0`) counts equivalent numeric representations consistently without deduplicating genuine source rows.
 5. **Atomic Quarantine & Alias Protection:** Writing quarantine JSONL to a sibling temp file with `os.replace` on reconciled completion prevents partial outputs or overwriting prior valid files; `os.path.samefile` blocks report/quarantine hardlink aliases.
 
-### Remaining Open Item Before Closing M2
+### M2 Verification Closure
+- Final Git staging, commit `b185254`, and independent terminal verification (`83 passed in 0.92s`) completed.
+
+---
+
+## Milestone 3 — Historical Transaction Replay
+
+**Date:** 29 December 2026
+**Status:** In Progress (pending independent mentor verification)
+
+### What Was Built
+- Added [datastack/replay.py](datastack/replay.py): generator-based historical replay over the SHA-256-verified source CSV using M2 `TransactionEvent` contracts, unique `replay_run_id` per run, deterministic `event_id` preserved across runs, genuine UTC `processing_timestamp_utc` at emission, monotonic-clock drift-minimizing pacing, explicit `--unpaced` mode, `--max-events` bound, strict chronological ordering check, label isolation (`to_inference_payload()` only), reconciled counts, and atomic JSONL output.
+- Added [tests/test_replay.py](tests/test_replay.py) with injectable monotonic/sleep/UTC clocks while preserving all 83 M1/M2 tests.
+
+### Actual M3 Verification Evidence (`2026-12-29`)
+- **Test Suite:** `.\.venv\Scripts\python.exe -m pytest -q` -> `108 passed in 1.25s` (all 103 prior tests preserved + 5 new M3 final-correction regressions). Unit tests use isolated synthetic fixtures with injectable clocks—distinct from genuine ULB / Worldline dataset replay.
+- **Bounded Genuine Replay:** `.\.venv\Scripts\python.exe -m datastack.replay --unpaced --max-events 100 --output outputs/m3_replay_sample.jsonl`
+  - `Replay Run ID`: `replay-90b4ca465b0f4aca9452db789dd773fb`
+  - `Checksum Verified`: `True` (`76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89`)
+  - `Total Inspected`: `100`, `Emitted Events`: `100`, `Rejected Records`: `0`, `Reconciled`: `True`, `Stopped Early`: `True`
+  - `Source Time Range`: `0.0 -> 68.0`
+  - `Output Path`: `outputs/m3_replay_sample.jsonl` (gitignored, `Class` excluded)
+- **Final M3 Safeguards:** Handled `speed` `OverflowError` and non-finite scheduling targets/delays prior to `sleep_fn`; split `reached_max_events` from confirmed `stopped_early_by_max_events` via unread-row peek; restricted exports to resolved project `outputs/` (`UnsafeOutputPathError`); handled expected CLI `OSError` with exit code `1` and temp-file cleanup.
+
+### Remaining Open Item Before Closing M3
 - Independent mentor verification, review of staged files, and Git commit/push.

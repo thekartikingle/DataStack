@@ -2,7 +2,7 @@
 
 **Canonical Name:** DataStack
 **Product:** Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability
-**Status:** Milestone 2 (Data Contracts and Data Reliability) — In Progress. Milestone 1 completed and verified at commit `4619631` (38 passed in 0.51s independent user terminal verification; local dataset SHA-256 `76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89`).
+**Status:** Milestone 3 (Historical Transaction Replay) — In Progress. Milestone 1 completed at `4619631` (38 passed in 0.51s); Milestone 2 completed at `b185254` (83 passed in 0.92s independent verification; 284807 genuine records validated, 0 rejected, 1081 duplicate numeric rows informational).
 **Important Evidence Boundary:** Unless explicitly marked as verified in the local environment, system architecture, downstream tools, pipeline components, and the 14-milestone roadmap below represent **proposed design specifications**, not implemented code or measured results.
 
 ---
@@ -36,7 +36,7 @@ Target operational capabilities:
 - **No Customer/Account Claims on Initial Dataset:** The candidate dataset lacks customer IDs, merchant names, locations, devices, or account histories; avoid customer-level credit decisions, account-level risk claims, or Redis customer-velocity checks on the initial dataset.
 
 ### 1.4 Non-Negotiable Engineering Rules
-1. **Build only the current milestone** (`M2` only; no Kafka, PostgreSQL, ML training, replay engine, FastAPI, React, Docker provisioning, cloud deployment, or M3+ features in M2).
+1. **Build only the current milestone** (`M3` only; no Kafka, PostgreSQL, ML training, FastAPI, React, Docker provisioning, cloud deployment, or M4+ features in M3).
 2. **Never invent data, labels, metrics, or results:** Do not fabricate financial transaction records (no PaySim/BAF synthetic data presented as historical fact). Every measured number must come from an actual repository script.
 3. **Chronological splitting:** Split datasets chronologically (respecting the two-day historical boundary).
 4. **Leakage prevention:** Fit preprocessing strictly on training data only.
@@ -121,13 +121,13 @@ Local inspection of `data/raw/creditcard.csv` (`2026-12-29`, verified by PowerSh
 
 ---
 
-## 4. Proposed 14-Milestone Roadmap (M2 Active)
+## 4. Proposed 14-Milestone Roadmap (M3 Active)
 
 | # | Milestone | Minimum Acceptance / Evidence | Status |
 |---:|---|---|---|
 | 1 | Repository foundation and dataset licensing | Governance docs, ODbL 1.0 & DbCL 1.0 review, local dataset SHA-256 verification, manifest CLI, `pytest` suite | Completed (`4619631`, 38 passed in 0.51s) |
-| 2 | Data contracts and data reliability | Typed contracts, deterministic `event_id`, label isolation, structured quarantine, streaming quality audit CLI, regression tests | In Progress |
-| 3 | Historical replay | Preserve source values/order/time, bounded adjustable replay, run identity, verified counts | Planned |
+| 2 | Data contracts and data reliability | Typed contracts, deterministic `event_id`, label isolation, structured quarantine, streaming quality audit CLI, regression tests | Completed (`b185254`, 83 passed in 0.92s) |
+| 3 | Historical replay | Preserve source values/order/time, bounded adjustable/unpaced replay, unique `replay_run_id`, monotonic scheduling, atomic JSONL output, verified counts | In Progress |
 | 4 | Kafka streaming / durable processing | Real producer/consumers and topics, restart/redelivery/offset behavior, observable lag, tests | Planned |
 | 5 | PostgreSQL storage and lineage | Migrations, constraints, traceable source/run, idempotence, recovery reconciliation, DB permissions | Planned |
 | 6 | Fraud classification baseline | Chronological splits, class weighting, Logistic Regression, held-out confusion matrix/PR metrics | Planned |
@@ -142,11 +142,11 @@ Local inspection of `data/raw/creditcard.csv` (`2026-12-29`, verified by PowerSh
 
 ---
 
-## 5. Milestone 2 Specific Scope & Deliverables
+## 5. Milestone 3 Specific Scope & Deliverables
 
-1. **Typed Versioned Contracts (`datastack/contracts.py`):** Standard-library frozen dataclasses for `TransactionEvent` (`schema_version="1.0"`, `dataset_sha256`, 1-based `source_row_id`, deterministic `event_id`, relative `Time`, `Amount`, `V1`–`V28`, optional `replay_run_id` / `processing_timestamp_utc`) and separate `GroundTruthLabel` linked by `event_id`. `Class` must never appear in `to_inference_payload()`.
-2. **Deterministic Event Identity:** `event_id = sha256(f"{dataset_sha256.lower()}:row:{source_row_id}".encode("utf-8")).hexdigest()` with strict checksum format and positive non-boolean `source_row_id` validation.
-3. **Validation & Quarantine:** Strict validation of schema version, required/unexpected fields, non-boolean finite numeric values, non-negative `Time` and `Amount`, and exact binary `Class`. Invalid records produce redacted `QuarantineRecord` entries with stable reason codes and field-level errors (no raw payload logging).
-4. **Streaming Quality Audit CLI (`datastack/audit.py`):** Streams `data/raw/creditcard.csv`, verifies SHA-256 against the M1 reference (`VERIFIED_ULB_SHA256`), preserves 1-based row numbering, computes reconciliation (`total_inspected == valid_records + rejected_records`), failure counts by reason, missing/non-finite counts, `Time` ordering violations, duplicate `event_id` counts, and informational duplicate numeric row counts without deduplicating genuine records. Reuses `datastack.manifest` safe-output validation.
-5. **Testing (`tests/test_contracts.py`, `tests/test_audit.py`):** Preserve all 38 M1 tests and add contract, identity, label-isolation, quarantine, reconciliation, checksum-mismatch, malformed-CSV, output-safety, and CLI tests using isolated synthetic boundary fixtures only.
-6. **Out of Scope for M2:** Kafka, PostgreSQL, ML training, replay engine execution, FastAPI, React, Docker provisioning, cloud deployment, installing dependencies, committing or pushing.
+1. **Streaming Historical Replay (`datastack/replay.py`):** Standard-library generator-based replay over the verified immutable source CSV reusing M2 `TransactionEvent` contracts and M1 safe-output/checksum guards.
+2. **Identity & Timestamps:** Unique `replay_run_id` generated per execution; deterministic `event_id` preserved across replay runs; original relative `Time` preserved untouched; genuine UTC `processing_timestamp_utc` assigned at emission.
+3. **Scheduling & Modes:** Adjustable historical replay speed (`speed > 0`, finite, non-boolean), explicit `--unpaced` mode (mutually exclusive with `--speed`), `--max-events` bound, monotonic-clock drift-minimizing scheduling, equal-timestamp handling, and strict rejection of chronological `Time` violations.
+4. **Label Isolation & Output Safety:** Emit `event.to_inference_payload()` only (`Class` excluded). Optional local JSONL output is gitignored, validated against raw data/input/alias paths, and finalized atomically via a sibling temporary file + `os.replace`.
+5. **Reconciliation & Testing (`tests/test_replay.py`):** Reconcile `total_inspected == emitted_events + rejected_records`; fail non-zero on incomplete/fatal runs. Preserve all 83 M1/M2 tests and add deterministic injectable-clock replay tests.
+6. **Out of Scope for M3:** Kafka, PostgreSQL, ML training, FastAPI, React, Docker provisioning, cloud deployment, installing dependencies, committing or pushing.
