@@ -1,10 +1,11 @@
-# Development dependency lock file for DataStack (Milestone 1)
+# Development dependency lock file for DataStack (Milestone 4)
 # Recorded directly from the verified local virtual environment:
 #   Python: 3.11.0
 #   Environment tools (not emitted by `pip freeze`): pip==22.3, setuptools==65.5.0
 # Generated from: .\.venv\Scripts\python.exe -m pip freeze
 
 colorama==0.4.6
+confluent-kafka==2.16.2
 iniconfig==2.3.1
 packaging==26.4
 pluggy==1.7.0

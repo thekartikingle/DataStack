@@ -2,8 +2,8 @@
 
 **Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability**
 
-> **Status:** Milestone 3 (Historical Transaction Replay) — In Progress (pending independent mentor verification). Milestones 1 (`4619631`) and 2 (`b185254`) are completed.
-> **Scope Notice:** Milestones 1–3 (governance, dataset manifest CLI, typed data contracts, deterministic identity, quarantine, streaming quality audit CLI, and standard-library historical replay CLI) are implemented. Kafka, PostgreSQL, ML training, API, UI, and Docker orchestration are not implemented yet.
+> **Status:** Milestone 4 (Apache Kafka Integration) — In Progress (live local Kafka broker E2E and full pytest suite verified; pending mentor approval and Git commit/push). Milestones 1 (`4619631`), 2 (`b185254`), and 3 (`293c3d3`) are completed.
+> **Scope Notice:** Milestones 1–4 (governance, dataset manifest CLI, typed data contracts, quarantine, quality audit CLI, historical replay CLI, single-node KRaft Kafka Compose config, and `confluent-kafka` producer/consumer/topic CLIs) are implemented. PostgreSQL, ML training, API, and frontend are not implemented yet.
 
 ---
 
@@ -46,7 +46,9 @@ See [SPEC.md](SPEC.md) and [ROADMAP.md](ROADMAP.md) for full details.
 |---|---|
 | OS / Shell | Windows PowerShell |
 | Python | 3.11.0 (`.venv`) |
-| Test Runner | `pytest 9.2.0` (`108 passed in 1.25s` after M3 final corrections) |
+| Test Runner | `pytest 9.2.0` (`120 passed, 1 skipped in 5.99s` including live Kafka integration test) |
+| Approved M4 Versions | `confluent-kafka==2.16.2` (`Apache-2.0`), `apache/kafka:3.9.0` (`Apache-2.0`), Docker CLI `29.10.2`, Docker Compose `v5.8.1` |
+| M4 Live Kafka E2E (`datastack.transactions.v1`) | Run `replay-ec7e462d57f94fa1a4d655d6059b9b1f`; `100` attempted/acknowledged, `0` failed, `100` unique validated events, `0` duplicates/invalid/commit errors, `100` stale skipped, partitions `{"0": 31, "1": 31, "2": 38}`, order-independent reconciliation `True` |
 | Git Branch / Remote | `main` -> `https://github.com/thekartikingle/DataStack.git` |
 | Original Code License | `Apache-2.0` |
 | Dataset (`data/raw/creditcard.csv`) | **Acquired locally** (`150828752` bytes; local reference SHA-256 `76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89`) |
@@ -107,10 +109,22 @@ Run as JSON with optional gitignored JSONL inference-event export (restricted to
 .\.venv\Scripts\python.exe -m datastack.replay --unpaced --max-events 100 --format json --output outputs/replay_events.jsonl
 ```
 
-### Running Tests
+### Milestone 4 (In Progress — Kafka Integration)
+- **Infrastructure (`docker-compose.yml`):** Single-node official `apache/kafka:3.9.0` in KRaft mode (no ZooKeeper, no UI), persistent volume `kafka_data`, auto topic creation disabled (`KAFKA_AUTO_CREATE_TOPICS_ENABLE=false`), host access bound to `127.0.0.1:9092`, internal listener `kafka:29092`, controller listener `CONTROLLER://kafka:9093`, health check included.
+- **Kafka Configuration (`datastack/kafka_config.py`):** Validated `KafkaConfig` with `broker.address.family="v4"` (avoiding Windows IPv6 `[::1]:9092` reconnect stalls), bounded timeouts (`[1.0, 300.0]` s), `enable.auto.commit=False`, `enable.auto.offset.store=False`, topic `datastack.transactions.v1` (`3` partitions, replication factor `1`), explicit topic creation, and config mismatch validation.
+- **Producer (`datastack/kafka_producer.py`):** Streams M3 `iter_replayed_events` with `event_id` as UTF-8 message key, `to_inference_payload()` JSON (excluding `Class`), `enable.idempotence=True`, `acks="all"`, `BufferError` backpressure retries, bounded `flush()` cleanup on exceptional shutdown/interruption, exact acknowledged `event_id` tracking, incomplete bounded-run detection, and partial summary reporting.
+- **Consumer (`datastack/kafka_consumer.py`):** Requires non-empty message keys matching canonical `event_id`, rejects duplicate JSON keys and ground-truth fields, fails fast without committing past invalid/error/duplicate messages, verifies synchronous commit `TopicPartition` errors before counting commits, provides order-independent `reconcile_event_identities`, and supports `--filter-run-id`, `--idle-timeout`, and graceful `close()`.
+- **Delivery/Ordering Guarantees & Limitations:** Single-node local broker (`replication_factor=1`) provides no fault tolerance or high availability. Producer idempotence prevents broker-level duplicate writes per producer session only—this is **not** end-to-end exactly-once delivery, and Kafka does **not** guarantee global ordering across 3 partitions (ordering is per partition key). Durable business persistence awaits PostgreSQL integration in M5.
+
+### Running Milestone 4 Kafka CLIs
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q
+docker compose up -d kafka
+.\.venv\Scripts\python.exe -m datastack.kafka_config
+.\.venv\Scripts\python.exe -m datastack.kafka_producer --unpaced --max-events 100
+.\.venv\Scripts\python.exe -m datastack.kafka_consumer --group-id datastack-verify-run --max-events 100 --idle-timeout 15 --filter-run-id <replay_run_id>
+.\.venv\Scripts\python.exe -m pytest -q -m "not integration"
+.\.venv\Scripts\python.exe -m pytest -q -m integration
 ```
 
 ---

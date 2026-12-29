@@ -2,7 +2,7 @@
 
 **Canonical Name:** DataStack
 **Product:** Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability
-**Status:** Milestone 3 (Historical Transaction Replay) — In Progress. Milestone 1 completed at `4619631` (38 passed in 0.51s); Milestone 2 completed at `b185254` (83 passed in 0.92s independent verification; 284807 genuine records validated, 0 rejected, 1081 duplicate numeric rows informational).
+**Status:** Milestone 4 (Apache Kafka Integration) — In Progress (live Kafka broker and complete 120-test suite verified; pending mentor approval and Git commit/push). M1 completed at `4619631`, M2 completed at `b185254`, M3 completed at `293c3d3`.
 **Important Evidence Boundary:** Unless explicitly marked as verified in the local environment, system architecture, downstream tools, pipeline components, and the 14-milestone roadmap below represent **proposed design specifications**, not implemented code or measured results.
 
 ---
@@ -36,7 +36,7 @@ Target operational capabilities:
 - **No Customer/Account Claims on Initial Dataset:** The candidate dataset lacks customer IDs, merchant names, locations, devices, or account histories; avoid customer-level credit decisions, account-level risk claims, or Redis customer-velocity checks on the initial dataset.
 
 ### 1.4 Non-Negotiable Engineering Rules
-1. **Build only the current milestone** (`M3` only; no Kafka, PostgreSQL, ML training, FastAPI, React, Docker provisioning, cloud deployment, or M4+ features in M3).
+1. **Build only the current milestone** (`M4` only; no PostgreSQL, ML training, FastAPI, React, cloud deployment, or M5+ features in M4).
 2. **Never invent data, labels, metrics, or results:** Do not fabricate financial transaction records (no PaySim/BAF synthetic data presented as historical fact). Every measured number must come from an actual repository script.
 3. **Chronological splitting:** Split datasets chronologically (respecting the two-day historical boundary).
 4. **Leakage prevention:** Fit preprocessing strictly on training data only.
@@ -121,14 +121,14 @@ Local inspection of `data/raw/creditcard.csv` (`2026-12-29`, verified by PowerSh
 
 ---
 
-## 4. Proposed 14-Milestone Roadmap (M3 Active)
+## 4. Proposed 14-Milestone Roadmap (M4 Active)
 
 | # | Milestone | Minimum Acceptance / Evidence | Status |
 |---:|---|---|---|
 | 1 | Repository foundation and dataset licensing | Governance docs, ODbL 1.0 & DbCL 1.0 review, local dataset SHA-256 verification, manifest CLI, `pytest` suite | Completed (`4619631`, 38 passed in 0.51s) |
 | 2 | Data contracts and data reliability | Typed contracts, deterministic `event_id`, label isolation, structured quarantine, streaming quality audit CLI, regression tests | Completed (`b185254`, 83 passed in 0.92s) |
-| 3 | Historical replay | Preserve source values/order/time, bounded adjustable/unpaced replay, unique `replay_run_id`, monotonic scheduling, atomic JSONL output, verified counts | In Progress |
-| 4 | Kafka streaming / durable processing | Real producer/consumers and topics, restart/redelivery/offset behavior, observable lag, tests | Planned |
+| 3 | Historical replay | Preserve source values/order/time, bounded adjustable/unpaced replay, unique `replay_run_id`, monotonic scheduling, atomic JSONL output, verified counts | Completed (`293c3d3`, 108 passed, 1 skipped) |
+| 4 | Kafka streaming / durable processing | Single-node KRaft Compose (`apache/kafka:3.9.0`, `CONTROLLER://kafka:9093`), `confluent-kafka==2.16.2`, explicit topic init (`datastack.transactions.v1`, 3 partitions, RF=1), idempotent producer, fail-fast manual-commit consumer, order-independent identity reconciliation, live 100-event E2E + 120 passed tests | In Progress (pending mentor approval & Git commit) |
 | 5 | PostgreSQL storage and lineage | Migrations, constraints, traceable source/run, idempotence, recovery reconciliation, DB permissions | Planned |
 | 6 | Fraud classification baseline | Chronological splits, class weighting, Logistic Regression, held-out confusion matrix/PR metrics | Planned |
 | 7 | Comparative ML and anomaly detection | Random Forest/XGBoost + optional Isolation Forest on same split; validation-driven selection | Planned |

@@ -9,7 +9,9 @@ description = "Real-Time Financial Fraud & Risk Intelligence Platform with Data 
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
-dependencies = []
+dependencies = [
+    "confluent-kafka==2.16.2",
+]
 
 [project.optional-dependencies]
 dev = [
@@ -25,3 +27,6 @@ include = ["datastack*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+markers = [
+    "integration: tests requiring a running local Apache Kafka broker",
+]

@@ -1,0 +1,5 @@
+# Runtime dependency lock file for DataStack (Milestone 4)
+# Python: 3.11.0 (Windows x64)
+# Verified installed version in .venv:
+
+confluent-kafka==2.16.2

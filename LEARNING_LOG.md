@@ -62,7 +62,7 @@
 ## Milestone 3 — Historical Transaction Replay
 
 **Date:** 29 December 2026
-**Status:** In Progress (pending independent mentor verification)
+**Status:** Completed (verified commit `293c3d3`; independent tests `108 passed, 1 skipped`)
 
 ### What Was Built
 - Added [datastack/replay.py](datastack/replay.py): generator-based historical replay over the SHA-256-verified source CSV using M2 `TransactionEvent` contracts, unique `replay_run_id` per run, deterministic `event_id` preserved across runs, genuine UTC `processing_timestamp_utc` at emission, monotonic-clock drift-minimizing pacing, explicit `--unpaced` mode, `--max-events` bound, strict chronological ordering check, label isolation (`to_inference_payload()` only), reconciled counts, and atomic JSONL output.
@@ -78,5 +78,37 @@
   - `Output Path`: `outputs/m3_replay_sample.jsonl` (gitignored, `Class` excluded)
 - **Final M3 Safeguards:** Handled `speed` `OverflowError` and non-finite scheduling targets/delays prior to `sleep_fn`; split `reached_max_events` from confirmed `stopped_early_by_max_events` via unread-row peek; restricted exports to resolved project `outputs/` (`UnsafeOutputPathError`); handled expected CLI `OSError` with exit code `1` and temp-file cleanup.
 
-### Remaining Open Item Before Closing M3
-- Independent mentor verification, review of staged files, and Git commit/push.
+### M3 Verification Closure
+- Final Git staging, commit `293c3d3`, and independent verification (`108 passed, 1 skipped`) completed.
+
+---
+
+## Milestone 4 — Apache Kafka Integration
+
+**Date:** 29 December 2026
+**Status:** In Progress (live Kafka broker E2E and full pytest suite verified; pending mentor approval and Git commit/push)
+
+### Exact Versions
+- `confluent-kafka==2.16.2` (`Apache-2.0`) — pinned in `pyproject.toml`, `requirements.lock`, `requirements-dev.lock`.
+- `apache/kafka:3.9.0` (`Apache-2.0`) — single-node KRaft in `docker-compose.yml` (`127.0.0.1:9092`, controller listener corrected to `CONTROLLER://kafka:9093`, no ZooKeeper, `KAFKA_AUTO_CREATE_TOPICS_ENABLE=false`).
+- Docker CLI `29.10.2`, Docker Compose `v5.8.1`.
+
+### Actual Verification Evidence (`2026-12-29`)
+- **Topic Init:** `.\.venv\Scripts\python.exe -m datastack.kafka_config` created and validated `datastack.transactions.v1` (`3` partitions, replication factor `1`, `1` broker available).
+- **Complete Test Suite (including live integration test):** `.\.venv\Scripts\python.exe -m pytest -q` -> `120 passed, 1 skipped in 5.99s` (1 Windows symlink skip in `test_replay.py`).
+- **Live 100-Event Publish/Consume & Order-Independent Reconciliation:**
+  - `replay_run_id`: `replay-ec7e462d57f94fa1a4d655d6059b9b1f`, `group_id`: `datastack-verify-08477ffa`
+  - Producer: `100` attempted, `100` acknowledged, `0` failed, `0` remaining unflushed
+  - Consumer: `200` consumed (`100` stale skipped from prior integration test run), `100` validated, `100` unique validated, `0` duplicate/invalid/commit errors, `200` confirmed commits
+  - Partition distribution: `{"0": 31, "1": 31, "2": 38}`
+  - Full event-ID reconciliation: `reconciled=true`, `missing=[]`, `unexpected=[]`
+
+### Root Causes & Key Concepts Practiced
+1. **Windows IPv6 Loopback Stall:** `librdkafka` attempted `ipv6#[::1]:9092` before falling back to IPv4 `127.0.0.1:9092`; setting `broker.address.family="v4"` eliminated the ~2s connection stalls.
+2. **KRaft Controller Listener:** Corrected to `CONTROLLER://kafka:9093` matching `KAFKA_CONTROLLER_QUORUM_VOTERS=1@kafka:9093`.
+3. **Strict Offset & Commit Correctness:** Disabled both `enable.auto.commit` and `enable.auto.offset.store`, failed fast on invalid/duplicate/error messages so offsets never skip past bad records, and verified synchronous `TopicPartition.error`.
+4. **Exact Identity Reconciliation:** Compared full acknowledged and consumed `event_id` collections order-independently instead of relying only on counts or first/last IDs.
+5. **Bounded Exceptional Cleanup:** Always called bounded `flush()` in `finally:` and attached partial `PublishSummary` to `KafkaDeliveryError` on interrupts, replay failures, and queue exhaustion.
+
+### Remaining Open Items Before Closing M4
+- Mentor review of M4 diffs/evidence, final Git staging, commit, and push.
