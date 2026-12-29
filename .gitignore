@@ -1,0 +1,73 @@
+# Virtual environments
+.venv/
+venv/
+env/
+.venv*/
+
+# Datasets and derived data (never commit raw, replay, or processed data)
+data/
+*.csv
+*.tsv
+*.parquet
+*.feather
+*.arrow
+*.jsonl
+*.sqlite
+*.sqlite3
+*.db
+
+# Model artifacts and experiment tracking outputs
+models/
+artifacts/
+mlruns/
+mlartifacts/
+checkpoints/
+*.pkl
+*.pickle
+*.joblib
+*.xgb
+*.onnx
+*.pt
+*.pth
+*.h5
+*.bin
+
+# Credentials, secrets, and local environment config
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+kaggle.json
+credentials*
+
+# Python caches and build outputs
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Logs, restricted outputs, and generated local manifests
+logs/
+*.log
+outputs/
+reports/restricted/
+manifests/local/
+
+# OS and IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

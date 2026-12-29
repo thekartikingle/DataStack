@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=65.5.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "datastack"
+version = "0.1.0"
+description = "Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+]
+
+[project.scripts]
+datastack-manifest = "datastack.manifest:main"
+
+[tool.setuptools.packages.find]
+include = ["datastack*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

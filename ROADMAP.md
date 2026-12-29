@@ -1,0 +1,20 @@
+# DataStack Roadmap
+
+This roadmap tracks the proposed 14-milestone delivery plan from [SPEC.md](SPEC.md). Milestone 1 is currently in implementation; Milestones 2–14 remain proposed design targets until verified with implemented code and test evidence.
+
+| # | Milestone | Minimum Acceptance / Evidence | Status |
+|---:|---|---|---|
+| 1 | Repository foundation and dataset licensing | Confirm license/provenance and exact source, environment prerequisites, no secrets/data in Git, governance docs, standard-library manifest CLI, reproducible tests | In Progress (pending final Git verification; local dataset SHA-256 `76274b69...`, ODbL 1.0 & DbCL 1.0 reviewed, 284807 rows measured) |
+| 2 | Data contracts and data reliability | Schema/validation on genuine records, explicit invalid inputs, deterministic identity (`event_id`), quarantine, regression tests | Planned |
+| 3 | Historical replay | Preserve source values/order/`Time`, bounded adjustable replay, `replay_run_id`, verified record counts | Planned |
+| 4 | Kafka streaming / durable processing | Real producer/consumers and topics, restart/redelivery/offset behavior, observable lag, integration tests | Planned |
+| 5 | PostgreSQL storage and lineage | Migrations, constraints, traceable source/run, idempotence, recovery reconciliation, scoped DB permissions | Planned |
+| 6 | Fraud classification baseline | Chronological splits, training-only preprocessing, class weighting, Logistic Regression, held-out confusion matrix/PR metrics | Planned |
+| 7 | Comparative ML and anomaly detection | Random Forest/XGBoost and optional Isolation Forest compared on same split; validation-driven selection | Planned |
+| 8 | Explainable predictions and risk policy | SHAP/feature contributions, calibrated or relative score, validated thresholds, provenance/model/policy versions | Planned |
+| 9 | MLflow, model lifecycle and drift | Reproducible versioned artifact, experiment records, controlled promotion/rollback, drift monitoring | Planned |
+| 10 | Secure FastAPI | Auth/RBAC (`viewer`, `analyst`, `admin`), validated endpoints, read/approval boundaries, security/API tests | Planned |
+| 11 | Financial intelligence frontend | Genuine API-driven metrics/alerts, evidence views, replay controls, accessibility, empty/loading/error states | Planned |
+| 12 | Observability and failure recovery | Metrics/log correlation IDs, intentional crash/restart reconciliation, measured performance/reliability | Planned |
+| 13 | Security, Docker and CI/CD | Reproducible Docker Compose, scoped services, security/secret/container scanning, SBOM & license checks | Planned |
+| 14 | Benchmarking and portfolio delivery | Measured performance/ML/recovery report, ADRs, README, 60s actual demo, optional licensed static showcase | Planned |

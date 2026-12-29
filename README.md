@@ -1,0 +1,108 @@
+# DataStack
+
+**Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability**
+
+> **Status:** Milestone 1 (Repository Foundation, Dataset Licensing, and Environment Setup) — In Progress.
+> **Scope Notice:** Only Milestone 1 foundation, governance documentation, and the standard-library dataset manifest CLI are implemented. Streaming, database persistence, ML training, API, UI, and Docker orchestration are proposed for later milestones and are not implemented yet.
+
+---
+
+## Project Overview
+
+DataStack is an independent portfolio engineering system (Project 02 of the Stack Series) designed to model how a financial intelligence platform validates, replays, scores, explains, audits, and monitors historical transaction records reliably and securely.
+
+### Strict Scope & Advisory Boundaries
+- **Advisory / Educational Only:** Future scoring policies classify records into advisory analyst review categories (`low risk`, `needs review`, `priority investigation`). DataStack never executes payments, charges cards, freezes accounts, or blocks real transactions.
+- **Genuine Historical Data Only:** Never fabricate financial transactions, labels, customer identities, or benchmark metrics.
+- **No Unverified Regulatory Claims:** References to payment security principles do not constitute PCI DSS certification or production banking readiness.
+- **Independent Product:** Standalone repository, architecture, and lifecycle with zero dependency on other Stack Series projects.
+
+---
+
+## Architecture (Proposed M2–M14 Target vs. M1 Implemented)
+
+### Implemented in Milestone 1
+- Governance, security, licensing, and dependency records (`SPEC.md`, `DATA_LICENSES.md`, `SECURITY.md`, `THIRD_PARTY_NOTICES.md`, `LICENSE`, `requirements-dev.lock`).
+- Standard-library dataset manifest CLI (`datastack.manifest`) that inspects local CSV files to compute SHA-256 checksums, actual column schemas, actual row counts, actual label distributions, and explicit unverified provenance/licensing metadata.
+- Automated `pytest` verification suite using isolated, explicitly labeled test fixtures (no fabricated financial transactions).
+
+### Proposed Future Architecture (Not Yet Implemented)
+- **Offline Training Path:** Quality audit -> chronological split -> training-only preprocessing -> class-weighted supervised models (`LogisticRegression`, `RandomForest`, `XGBoost`) + optional `IsolationForest` -> validation thresholding/calibration -> untouched held-out evaluation -> MLflow registry.
+- **Online Scoring Path:** Historical replay -> Kafka (`transactions.raw`, `transactions.validated`, `transactions.scored`, `fraud.alerts`, quarantine/DLQ) -> schema & data quality validation -> inference service (excluding `Class`) -> SHAP/feature contributions -> idempotent PostgreSQL persistence -> FastAPI RBAC backend -> React analyst console.
+
+See [SPEC.md](SPEC.md) and [ROADMAP.md](ROADMAP.md) for full details.
+
+---
+
+## Verified Local Environment & Dataset Evidence (Milestone 1)
+
+| Component | Verified Value |
+|---|---|
+| OS / Shell | Windows PowerShell |
+| Python | 3.11.0 (`.venv`) |
+| Test Runner | `pytest 9.2.0` (verified; see M1 evidence & [LEARNING_LOG.md](LEARNING_LOG.md)) |
+| Git Branch / Remote | `main` -> `https://github.com/thekartikingle/DataStack.git` |
+| Original Code License | `Apache-2.0` |
+| Dataset (`data/raw/creditcard.csv`) | **Acquired locally** (`150828752` bytes; local reference SHA-256 `76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89`) |
+| Measured Local Dataset Counts | `31` columns; `284807` rows (`284315` legitimate `Class=0`, `492` fraud `Class=1`, `0.172749%` prevalence) |
+| Dataset License Review | **ODbL 1.0 & DbCL 1.0 reviewed (`2026-12-29`)** — Kaggle declaration `"Database: Open Database, Contents: Database Contents"`; local-only project policy (`redistribution_permitted=False`); public outputs require separate publication review |
+
+---
+
+## Dataset Acquisition & Manifest Usage
+
+DataStack targets the **ULB / Worldline Credit Card Fraud Detection** dataset:
+- Primary URL: `https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud`
+- Expected local path (gitignored, local-only): `data/raw/creditcard.csv`
+
+Do not commit or redistribute raw datasets or derived transaction-level exports. See [DATA_LICENSES.md](DATA_LICENSES.md) for the verified publisher declaration (`Database: Open Database, Contents: Database Contents`), full ODbL 1.0 / DbCL 1.0 legal review notes (Sections 2.3, 3.1, 4.3, 4.4–4.6), local-only project policy, and checksum reference boundaries.
+
+### Running the Dataset Manifest CLI
+
+Check dataset status (human-readable):
+
+```powershell
+.\.venv\Scripts\python.exe -m datastack.manifest
+```
+
+Inspect a specific CSV file as JSON:
+
+```powershell
+.\.venv\Scripts\python.exe -m datastack.manifest --path data/raw/creditcard.csv --format json
+```
+
+### Running Tests
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+---
+
+## Repository Structure (Milestone 1)
+
+```text
+DataStack/
+├── datastack/
+│   ├── __init__.py
+│   └── manifest.py          # Standard-library dataset manifest builder & CLI
+├── tests/
+│   └── test_manifest.py     # Pytest suite using isolated test fixtures
+├── .gitignore               # Excludes data, artifacts, secrets, venvs, caches
+├── DATA_LICENSES.md         # Dataset provenance, restrictions & verification status
+├── LEARNING_LOG.md          # Engineering & learning checkpoints
+├── LICENSE                  # Apache-2.0 original code license
+├── pyproject.toml           # Package metadata & pytest configuration
+├── README.md
+├── requirements-dev.lock    # Pinned dev dependencies from .venv
+├── ROADMAP.md               # Proposed 14-milestone roadmap
+├── SECURITY.md              # Security boundaries & policy
+├── SPEC.md                  # Full technical specification
+└── THIRD_PARTY_NOTICES.md   # Installed package & license inventory
+```
+
+---
+
+## License
+
+Original source code in this repository is licensed under the **Apache License, Version 2.0** ([LICENSE](LICENSE)). Third-party development packages are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). External dataset terms are governed separately by their publisher; see [DATA_LICENSES.md](DATA_LICENSES.md).

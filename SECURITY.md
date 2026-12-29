@@ -1,0 +1,40 @@
+# Security Policy (`SECURITY.md`)
+
+## Scope and Security Posture
+
+DataStack is a local-first portfolio and research engineering system for historical financial fraud intelligence and data reliability. It is **not** certified under PCI DSS, does **not** connect to live payment networks, and executes **no** financial actions (no charges, transfers, account freezes, or payment blocks).
+
+---
+
+## Security Controls by Boundary
+
+### 1. Dataset Sourcing & Local Storage
+- Acquire datasets only through authorized channels with explicit license verification ([DATA_LICENSES.md](DATA_LICENSES.md)).
+- Verify local raw file integrity via SHA-256 checksums (`datastack.manifest`).
+- Keep raw and derived datasets strictly out of Git (`.gitignore`).
+- Never collect or store PANs, CVVs, PINs, bank credentials, or real customer PII.
+
+### 2. Ingestion & Validation (M1+)
+- Allowlist expected local dataset paths and reject path-unexpected malformed CSV structures.
+- Enforce strict UTF-8 decoding, exact header validation, finite numeric parsing (`NaN`/`inf` rejected), and binary label validation (`0`/`1`).
+- Future M2+ streaming ingestion will isolate invalid/poison records into a dedicated quarantine/dead-letter path with bounded payload limits.
+
+### 3. Secrets & Credentials
+- Never commit `.env` files, API tokens, Kaggle credentials (`kaggle.json`), private keys, certificates, or database passwords.
+- Use environment variables or local secret storage ignored by Git.
+- Never print secrets in logs, exception tracebacks, or manifest outputs.
+
+### 4. Future Milestone Controls (Proposed M4–M13)
+- **Transport & Storage:** Private Docker network boundaries, parameterized SQL queries, scoped database roles, and idempotent writes.
+- **ML Artifact Safety:** Load only trusted, versioned model artifacts from the controlled registry; never deserialize untrusted uploaded pickle files. Keep ground-truth `Class` isolated from online inference inputs.
+- **API & UI:** Role-based access control (`viewer`, `analyst`, `admin`), input/output validation, rate limiting, XSS/CSRF protections, redacted structured logs, correlation IDs, and immutable audit trails.
+- **CI/CD:** Dependency pinning, vulnerability/secret/container scanning, and SBOM verification.
+
+---
+
+## Reporting Security Issues
+
+This is a private personal engineering repository. If you discover a leaked credential, accidental dataset commit, or vulnerability:
+1. Do not push additional commits containing the sensitive artifact.
+2. Rotate any exposed credential immediately.
+3. Open a private issue or contact the repository owner directly via GitHub (`thekartikingle/DataStack`).
