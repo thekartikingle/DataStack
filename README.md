@@ -2,8 +2,8 @@
 
 **Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability**
 
-> **Status:** Milestones 1–8 Completed (**8/14 — 57.14%**; M1–M7 commits `4619631`..`ed1e7d1`, **M8 mentor approved, Git publication pending**; independent verification `182 passed, 2 skipped in 63.34s`, `0` failures, `pip check` clean).
-> **Scope Notice:** Milestones 1–8 (governance, manifest CLI, contracts, quarantine, quality audit, replay, KRaft Kafka, PostgreSQL 16 persistence, migrations, lineage, offline label import, M6 baseline, M7 comparative ML, and M8 TreeSHAP + 3-tier risk policy) are implemented. MLflow, FastAPI, Kafka inference, and frontend are not implemented yet.
+> **Status:** Milestones 1–9 Completed (**9/14 — 64.29%**; M1–M8 commits `4619631`..`d63206d`, **M9 mentor approved**; independent verification `189 passed, 2 skipped, 3 warnings in 128.59s`, `pip check` clean). **Next: M10 — Secure FastAPI Backend.**
+> **Scope Notice:** Milestones 1–9 (governance, manifest CLI, contracts, quarantine, quality audit, replay, KRaft Kafka, PostgreSQL 16 persistence, migrations, lineage, offline label import, M6 baseline, M7 comparative ML, M8 TreeSHAP + 3-tier risk policy, and M9 MLflow + lifecycle + drift) are implemented. FastAPI, Kafka inference, and frontend are not implemented yet.
 
 ---
 
@@ -46,7 +46,7 @@ See [SPEC.md](SPEC.md) and [ROADMAP.md](ROADMAP.md) for full details.
 |---|---|
 | OS / Shell | Windows PowerShell |
 | Python | 3.11.0 (`.venv`) |
-| Test Runner | `pytest 9.2.0` (`182 passed, 2 skipped in 63.34s` independent verification, `0` failures, including real Kafka + PostgreSQL integration tests; 2 Windows directory symlink skips) |
+| Test Runner | `pytest 9.2.0` (`189 passed, 2 skipped, 3 warnings in 128.59s` independent verification, `0` failures, including real Kafka + PostgreSQL integration tests; 2 Windows directory symlink skips) |
 | Approved M4/M5 Versions | `confluent-kafka==2.16.2` (`Apache-2.0`), `psycopg[binary]==3.3.11` (`LGPL-3.0-only`), `apache/kafka:3.9.0`, `postgres:16.6-alpine` (bound to `127.0.0.1:5433` to avoid host port `5432` conflict) |
 | M5 Live Persistence & Restart | `100` canonical transactions, `100` separate ground-truth labels (`0` unlabeled), `200` lineage observations across 2 replay runs (`replay-aadacf8fcc274512bf1b1c3ddeb43059`, `replay-d64ac0ef1041418e9d56b04f5bf12afe`); persisted intact after `docker compose restart postgres` |
 | M4 Live Kafka E2E (`datastack.transactions.v1`) | Run `replay-ec7e462d57f94fa1a4d655d6059b9b1f`; `100` attempted/acknowledged, `0` failed, `100` unique validated events, `0` duplicates/invalid/commit errors, `100` stale skipped, partitions `{"0": 31, "1": 31, "2": 38}`, order-independent reconciliation `True` |
@@ -209,6 +209,28 @@ docker compose up -d postgres
 .\.venv\Scripts\python.exe -m datastack.ml_risk explain-one
 .\.venv\Scripts\python.exe -m datastack.ml_risk assess-risk
 .\.venv\Scripts\python.exe -m datastack.ml_risk verify-artifacts
+```
+
+---
+
+### Milestone 9 (Completed — MLflow, Model Lifecycle & Drift Monitoring)
+- **Approved New Dependency:** `mlflow==3.19.0` (`Apache-2.0`; transitive highlights: `SQLAlchemy==2.1.10`, `alembic==1.20.1`, `skops==0.16.0`, `waitress==3.0.2`, `pyarrow==26.0.1`, `matplotlib==3.11.2`). `python-dateutil` resolved from `4.0.0` to `2.9.0.post0` due to `graphene<3,>=2.7.0`. `pip check`: `No broken requirements found.`.
+- **Modules:** `datastack/drift.py`, `datastack/ml_tracking.py`, `datastack/model_registry.py`, `datastack/ml_lifecycle.py`.
+- **Local MLflow Server (127.0.0.1:5000 only, SQLite backend, gitignored state under `artifacts/m9/mlflow/`):**
+  - Start UI/server: `.\.venv\Scripts\mlflow.exe server --backend-store-uri sqlite:///E:/DataStack/artifacts/m9/mlflow/mlflow.db --default-artifact-root file:///E:/DataStack/artifacts/m9/mlflow/mlruns --host 127.0.0.1 --port 5000`
+  - Health check: `Invoke-WebRequest http://127.0.0.1:5000/health` (stop with `Ctrl+C`).
+- **Idempotent Tracking & Alias-Based Registry:** 4 historical runs verified (`267` metrics, `63` params; M6-M8 model and policy identities preserved). Registry was rebuilt cleanly once to fix `pyfunc_predict_fn`/signature mismatches (updating run IDs while keeping exact version numbers: `datastack-fraud-classifier` v1 `logistic_regression`, **v2 `random_forest` champion**, v3 `xgboost`, and `datastack-anomaly-detector` v1 `isolation_forest`). Policy `m8-v1.0` verified; lifecycle `reconciled: true` (`0` unresolved operations).
+- **Historical Drift Report (`artifacts/m9/drift_report.json`, schema `1.1`, `709bfdc2236f492546a1b7dc19eb126ccbaff652cbbe568b4f45b0651431b946`):** `42,722` historical validation transactions across 5 windows vs `train` reference (`165` combined alerts matching M8; `score_PSI` `0.0418 -> 0.0596`, all `< 0.10` stable; includes `feature_bins`, `score_bins`, `ref_bin_counts`, `mon_bin_counts`, collapsed-quantile midpoint fallback, and per-window BH-FDR note).
+- **Final Safeguards & Limitations:** Trusted disk M8 policy verified on promotion/rollback/`RECOVERY_COMMITTED`; unknown alias-update exceptions leave `PENDING` unresolved for explicit recovery; `manifest.policy_version` cross-checked in `verify_m9_artifacts`. Limitations: trusted local artifact metadata, single-operator JSONL audit log (no distributed atomicity), and historical validation replay is not live production monitoring.
+
+```powershell
+.\.venv\Scripts\python.exe -m datastack.ml_lifecycle import-tracking
+.\.venv\Scripts\python.exe -m datastack.ml_lifecycle verify-tracking
+.\.venv\Scripts\python.exe -m datastack.ml_lifecycle list-registry
+.\.venv\Scripts\python.exe -m datastack.ml_lifecycle show-champion
+.\.venv\Scripts\python.exe -m datastack.ml_lifecycle reconcile
+.\.venv\Scripts\python.exe -m datastack.ml_lifecycle drift-summary
+.\.venv\Scripts\python.exe -m datastack.ml_lifecycle verify-artifacts
 ```
 
 ---

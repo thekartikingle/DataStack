@@ -16,6 +16,16 @@ This file records third-party software packages actually installed in the local 
 | `numpy` | `2.4.6` | Runtime (M6 numerical arrays) | `BSD-3-Clause` |
 | `xgboost` | `3.2.0` | Runtime (M7 CPU gradient-boosted trees) | `Apache-2.0` |
 | `shap` | `0.51.0` | Runtime (M8 TreeSHAP explainability) | `MIT` |
+| `mlflow` | `3.19.0` | Runtime (M9 experiment tracking & model registry) | `Apache-2.0` |
+| `mlflow-skinny` | `3.19.0` | Runtime transitive (`mlflow`) | `Apache-2.0` |
+| `mlflow-tracing` | `3.19.0` | Runtime transitive (`mlflow`) | `Apache-2.0` |
+| `alembic` | `1.20.1` | Runtime transitive (`mlflow` SQLite schema) | `MIT` |
+| `SQLAlchemy` | `2.1.10` | Runtime transitive (`mlflow` SQLite backend) | `MIT` |
+| `skops` | `0.16.0` | Runtime transitive (`mlflow` safe sklearn serialization) | `MIT` |
+| `Flask` | `3.1.3` | Runtime transitive (`mlflow` local UI/API) | `BSD-3-Clause` |
+| `waitress` | `3.0.2` | Runtime transitive (`mlflow` Windows WSGI server) | `ZPL-2.1` |
+| `pyarrow` | `26.0.1` | Runtime transitive (`mlflow`) | `Apache-2.0` |
+| `matplotlib` | `3.11.2` | Runtime transitive (`mlflow`) | `PSF-2.0` |
 | `numba` | `0.68.1` | Runtime transitive (`shap`) | `BSD-2-Clause` |
 | `llvmlite` | `0.50.0` | Runtime transitive (`numba`/`shap`) | `BSD-2-Clause` |
 | `slicer` | `0.0.8` | Runtime transitive (`shap`) | `MIT` |
@@ -24,7 +34,7 @@ This file records third-party software packages actually installed in the local 
 | `joblib` | `1.6.0` | Runtime transitive (`scikit-learn` artifact serialization) | `BSD-3-Clause` |
 | `narwhals` | `2.31.0` | Runtime transitive | `MIT` |
 | `threadpoolctl` | `3.8.0` | Runtime transitive (`scikit-learn`) | `BSD-3-Clause` |
-| `python-dateutil` | `4.0.0` | Runtime transitive (`pandas`) | `Apache-2.0` / `BSD-3-Clause` |
+| `python-dateutil` | `2.9.0.post0` | Runtime transitive (`pandas`, `matplotlib`, `graphene`) — resolved from `4.0.0` due to `graphene<3,>=2.7.0` | `Apache-2.0` / `BSD-3-Clause` |
 | `pytz` | `2026.6` | Runtime transitive (`pandas`) | `MIT` |
 | `cloudpickle` | `3.1.3` | Runtime transitive | `BSD-3-Clause` |
 | `typing_extensions` | `4.16.0` | Runtime transitive (`psycopg`) | `PSF-2.0` |

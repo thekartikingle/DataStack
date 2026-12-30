@@ -29,7 +29,7 @@ DataStack is a local-first portfolio and research engineering system for histori
 
 ### 4. Future Milestone Controls (Proposed M4–M13)
 - **Transport & Storage:** Private Docker network boundaries, parameterized SQL queries, scoped database roles, and idempotent writes.
-- **ML Artifact Safety:** Load only trusted, versioned model artifacts from the controlled gitignored `artifacts/` directory; checksum validation (`validate_sha256`) verifies file integrity against metadata, not cryptographic authenticity when metadata itself is untrusted. Never deserialize untrusted uploaded pickle/joblib files. Keep ground-truth `Class` isolated from online inference inputs.
+- **ML Artifact Safety:** Load only trusted, versioned model artifacts from the controlled gitignored `artifacts/` directory; checksum validation (`validate_sha256`) verifies file integrity against metadata, not cryptographic authenticity when metadata itself is untrusted. Never deserialize untrusted uploaded pickle/joblib files. Local MLflow (`127.0.0.1:5000`, SQLite backend under gitignored `artifacts/m9/mlflow/`) has no external network exposure and no authentication bypass claims; `skops_trusted_types=["sklearn.tree._tree.Tree"]` is restricted strictly to locally verified Random Forest and Isolation Forest models. Keep ground-truth `Class` isolated from online inference inputs.
 - **API & UI:** Role-based access control (`viewer`, `analyst`, `admin`), input/output validation, rate limiting, XSS/CSRF protections, redacted structured logs, correlation IDs, and immutable audit trails.
 - **CI/CD:** Dependency pinning, vulnerability/secret/container scanning, and SBOM verification.
 
