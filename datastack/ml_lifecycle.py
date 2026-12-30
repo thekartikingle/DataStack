@@ -76,6 +76,7 @@ def build_and_publish_drift_report(
     *,
     dataset_path: Path = DEFAULT_DATASET_PATH,
     expected_dataset_sha256: str = VERIFIED_ULB_SHA256,
+    expected_m6_model_sha256: str | None = M6_EXPECTED_MODEL_SHA256,
     m7_artifacts_dir: Path = DEFAULT_M7_ARTIFACTS_DIR,
     m8_artifacts_dir: Path = DEFAULT_M8_ARTIFACTS_DIR,
     artifacts_dir: Path = DEFAULT_M9_ARTIFACTS_DIR,

@@ -1,6 +1,6 @@
 # DataStack Roadmap
 
-This roadmap tracks the proposed 14-milestone delivery plan from [SPEC.md](SPEC.md). Milestones 1–9 are **completed (9/14 — 64.29%)** (`4619631`..`d63206d` and mentor-approved M9); **next: M10 — Secure FastAPI Backend**; Milestones 10–14 remain proposed design targets until verified with implemented code and test evidence.
+This roadmap tracks the proposed 14-milestone delivery plan from [SPEC.md](SPEC.md). Milestones 1–10 are **completed (10/14 — 71.43%)** (`4619631`..`b57977d` and mentor-approved M10); next: **M11 — Frontend and Interactive Dashboard** (not started); Milestones 11–14 remain proposed design targets until verified with implemented code and test evidence.
 
 | # | Milestone | Minimum Acceptance / Evidence | Status |
 |---:|---|---|---|
@@ -13,7 +13,7 @@ This roadmap tracks the proposed 14-milestone delivery plan from [SPEC.md](SPEC.
 | 7 | Comparative ML and anomaly detection | Reused M6 `LogisticRegression` (unchanged), `RandomForestClassifier` (6), `XGBClassifier` (6, CPU), label-free `IsolationForest` (4) on exact M6 split; validation AP selected `random_forest` (`rf_06`, Val AP `0.876412`, Test AP `0.780262`, P `0.8298`, R `0.7500`, F1 `0.7879`, CM `42661/8/13/39`); 4 model + curves checksums verified; `pip check` passed | Completed (`170 passed, 2 skipped in 51.30s`; mentor approved) |
 | 8 | Explainable predictions and risk policy | `shap==0.51.0` TreeExplainer on verified M7 RF, validation-only global (`n=500`, `seed=42`, unchanged) & local additivity (`~1.2e-13`), versioned 3-tier policy `m8-v1.0` (`L=0.059700642980824024`, `H=0.14545796133835204`, HIGH P=`81.03%`, alerts `165/42722` `3.86/1000`, recall `91.07%`, missed `5`); M8 artifacts & `pip check` verified | Completed (`182 passed, 2 skipped in 63.34s`; mentor approved; Git publication pending) |
 | 9 | MLflow, model lifecycle and drift | `mlflow==3.19.0` (HTTP `127.0.0.1:5000` verified), 4 historical runs (`267` metrics, `63` params), 4 registered versions (`champion=random_forest v2`, `m8-v1.0`, `reconciled=true`, `0` unresolved), drift schema `1.1` (`709bfdc2...`, `42,722` tx, `165` alerts), `pip check` clean | Completed (`189 passed, 2 skipped, 3 warnings in 128.59s`; mentor approved) |
-| 10 | Secure FastAPI | Auth/RBAC (`viewer`, `analyst`, `admin`), validated endpoints, read/approval boundaries, security/API tests | Planned |
+| 10 | Secure FastAPI | Application factory + lifespan (`datastack.api`), `X-API-Key` constant-time auth, strict Pydantic v2 + overflow guard + chunked `413` / invalid `Content-Length` `400` middleware, bounded `psycopg_pool` read-only DB access with cleanup & deterministic pagination, immutable MLflow `champion` + `TreeExplainer` + `m8-v1.0` policy + cached M7/M9 monitoring snapshots, M9 `expected_m6_model_sha256` fix, Kafka & PG healthy | Completed (`201 passed, 2 skipped, 4 warnings in 171.42s`; mentor approved) |
 | 11 | Financial intelligence frontend | Genuine API-driven metrics/alerts, evidence views, replay controls, accessibility, empty/loading/error states | Planned |
 | 12 | Observability and failure recovery | Metrics/log correlation IDs, intentional crash/restart reconciliation, measured performance/reliability | Planned |
 | 13 | Security, Docker and CI/CD | Reproducible Docker Compose, scoped services, security/secret/container scanning, SBOM & license checks | Planned |

@@ -556,3 +556,34 @@ def test_isolated_registry_integrity_rollback_and_recovery(tmp_path: Path):
     with patch.object(MlflowClient, "get_model_version_by_alias", side_effect=MlflowException("db error", error_code=INTERNAL_ERROR)):
         with pytest.raises(MlflowException, match="db error"):
             get_current_champion(tracking_uri=uri, project_root=root)
+
+
+def test_build_and_publish_drift_report_uses_expected_m6_sha(tmp_path: Path):
+    """Regression test for undefined expected_m6_model_sha256 in build_and_publish_drift_report."""
+    from datastack.ml_lifecycle import build_and_publish_drift_report
+
+    env = _seed_isolated_m6_m7_m8(tmp_path)
+    root = env["root"]
+    report = build_and_publish_drift_report(
+        dataset_path=root / "synth.csv",
+        expected_dataset_sha256=env["ds_sha"],
+        expected_m6_model_sha256=env["lr_sha"],
+        m7_artifacts_dir=Path("artifacts/m7"),
+        m8_artifacts_dir=Path("artifacts/m8"),
+        artifacts_dir=Path("artifacts/m9"),
+        window_size=6,
+        project_root=root,
+        enforce_m6_split_invariants=False,
+    )
+    assert report["dataset_sha256"] == env["ds_sha"]
+    assert report["model_sha256"] == env["rf_sha"]
+    assert report["policy_sha256"] == env["policy_sha"]
+    status = verify_m9_artifacts(
+        root / "artifacts" / "m9",
+        m7_artifacts_dir=root / "artifacts" / "m7",
+        m8_artifacts_dir=root / "artifacts" / "m8",
+        expected_dataset_sha256=env["ds_sha"],
+        expected_m6_model_sha256=env["lr_sha"],
+        project_root=root,
+    )
+    assert status["status"] == "verified"

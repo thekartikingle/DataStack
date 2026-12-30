@@ -11,6 +11,10 @@ This file records third-party software packages actually installed in the local 
 | `confluent-kafka` | `2.16.2` | Runtime (M4 Kafka client) | `Apache-2.0` |
 | `psycopg` | `3.3.11` | Runtime (M5 PostgreSQL client) | `LGPL-3.0-only` |
 | `psycopg-binary` | `3.3.11` | Runtime (M5 binary libpq wheel) | `LGPL-3.0-only` |
+| `psycopg-pool` | `3.3.4` | Runtime (M10 PostgreSQL connection pooling) | `LGPL-3.0-only` |
+| `fastapi` | `0.170.5` | Runtime (M10 REST API framework) | `MIT` |
+| `uvicorn` | `0.58.0` | Runtime (M10 ASGI server) | `BSD-3-Clause` |
+| `pydantic` | `2.14.4` | Runtime (M10 request/response validation) | `MIT` |
 | `scikit-learn` | `1.9.1` | Runtime (M6 baseline ML pipeline) | `BSD-3-Clause` |
 | `pandas` | `2.3.3` | Runtime (M6 tabular data loading) | `BSD-3-Clause` |
 | `numpy` | `2.4.6` | Runtime (M6 numerical arrays) | `BSD-3-Clause` |
@@ -46,6 +50,8 @@ This file records third-party software packages actually installed in the local 
 | `pluggy` | `1.7.0` | Dev/test transitive | `MIT` |
 | `Pygments` | `2.21.1` | Dev/test transitive | `BSD-2-Clause` |
 | `pytest` | `9.2.0` | Dev/test runner | `MIT` |
+| `httpx` | `0.29.0` | Dev/test FastAPI TestClient transport | `BSD-3-Clause` |
+| `httpcore` | `1.0.9` | Dev/test transitive (`httpx`) | `BSD-3-Clause` |
 | `setuptools` | `65.5.0` | Base build tool | `MIT` |
 
 Pinned lock files: [requirements.lock](requirements.lock) (runtime) and [requirements-dev.lock](requirements-dev.lock) (full environment).

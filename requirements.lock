@@ -1,6 +1,6 @@
-# Runtime dependency lock file for DataStack (Milestone 9)
+# Runtime dependency lock file for DataStack (Milestone 10)
 # Python: 3.11.0 (Windows x64)
-# Reconciled with verified .venv (excludes dev/test-only: iniconfig, pluggy, Pygments, pytest).
+# Reconciled with verified .venv (excludes dev/test-only: httpcore, httpx, iniconfig, pluggy, Pygments, pytest).
 # Note: python-dateutil was resolved from 4.0.0 to 2.9.0.post0 when installing mlflow==3.19.0
 # because graphene (required by mlflow) specifies python-dateutil<3,>=2.7.0.
 # 2.9.0.post0 also satisfies pandas>=2.8.2 and matplotlib>=2.7.
@@ -68,6 +68,7 @@ propcache==0.5.4
 protobuf==7.37.1
 psycopg==3.3.11
 psycopg-binary==3.3.11
+psycopg-pool==3.3.4
 pyarrow==26.0.1
 pyasn1==0.6.5
 pyasn1_modules==0.4.2

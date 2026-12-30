@@ -1,0 +1,33 @@
+"""FastAPI dependency providers for DataStack M10."""
+
+from __future__ import annotations
+
+from fastapi import Depends, Request
+
+from datastack.api.config import ApiConfig
+from datastack.api.inference import MonitoringService, ServingService
+from datastack.api.repositories import ReadOnlyTransactionRepository
+from datastack.api.security import verify_api_key_header
+
+
+def get_api_config(request: Request) -> ApiConfig:
+    return request.app.state.api_config
+
+
+def require_api_key(
+    request: Request,
+    config: ApiConfig = Depends(get_api_config),
+) -> None:
+    verify_api_key_header(request, config)
+
+
+def get_serving_service(request: Request) -> ServingService:
+    return request.app.state.serving_service
+
+
+def get_monitoring_service(request: Request) -> MonitoringService:
+    return request.app.state.monitoring_service
+
+
+def get_transaction_repository(request: Request) -> ReadOnlyTransactionRepository:
+    return request.app.state.tx_repository

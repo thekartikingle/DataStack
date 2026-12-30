@@ -2,8 +2,8 @@
 
 **Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability**
 
-> **Status:** Milestones 1–9 Completed (**9/14 — 64.29%**; M1–M8 commits `4619631`..`d63206d`, **M9 mentor approved**; independent verification `189 passed, 2 skipped, 3 warnings in 128.59s`, `pip check` clean). **Next: M10 — Secure FastAPI Backend.**
-> **Scope Notice:** Milestones 1–9 (governance, manifest CLI, contracts, quarantine, quality audit, replay, KRaft Kafka, PostgreSQL 16 persistence, migrations, lineage, offline label import, M6 baseline, M7 comparative ML, M8 TreeSHAP + 3-tier risk policy, and M9 MLflow + lifecycle + drift) are implemented. FastAPI, Kafka inference, and frontend are not implemented yet.
+> **Status:** Milestones 1–10 Completed (**10/14 — 71.43%**; M1–M9 commits `4619631`..`b57977d`, **M10 mentor approved**; independent verification: `201 passed, 2 skipped, 4 warnings in 171.42s`, Kafka & PostgreSQL healthy, `pip check` clean, `git diff --check` passed). **Next: M11 — Frontend and Interactive Dashboard (not started).**
+> **Scope Notice:** Milestones 1–10 (governance, manifest CLI, contracts, quarantine, quality audit, replay, KRaft Kafka, PostgreSQL 16 persistence, migrations, lineage, offline label import, M6 baseline, M7 comparative ML, M8 TreeSHAP + 3-tier risk policy, M9 MLflow + lifecycle + drift, and M10 Secure FastAPI backend) are completed. Frontend and interactive dashboard (M11) and M12–M14 are not started yet.
 
 ---
 
@@ -235,12 +235,42 @@ docker compose up -d postgres
 
 ---
 
-## Repository Structure (Milestone 8)
+## Milestone 10 — Secure FastAPI Backend (Completed, Mentor Approved)
+
+- **Stack & Dependencies:** `fastapi==0.170.5`, `uvicorn==0.58.0`, `pydantic==2.14.4`, `psycopg-pool==3.3.4`, `httpx==0.29.0` (`httpcore==1.0.9`). Existing ML, Kafka, and PostgreSQL package versions preserved unchanged (`pip check: No broken requirements found.`).
+- **Architecture (`datastack/api/`):** Application factory (`create_app`) + FastAPI lifespan managing startup verification of the MLflow `champion` (`datastack-fraud-classifier` v2 `random_forest`, SHA-256 `48ad00ab...`, policy `m8-v1.0` SHA-256 `f631eee6...`, `TreeExplainer`), immutable `MonitoringService` startup snapshots for M7 metrics and M9 drift (explicit field allowlists, no filesystem paths), bounded `psycopg_pool.ConnectionPool` (`min=1, max=4, timeout=5.0`, `SET TRANSACTION READ ONLY`, partial-init cleanup, deterministic cross-dataset pagination), and `BoundedSemaphore` inference concurrency control. Startup snapshots are immutable; adopting a new champion or updated artifacts requires a controlled restart.
+- **Security Controls:** Constant-time `X-API-Key` header authentication (`>= 32` non-whitespace chars, fail-closed `503` if missing/weak), `/docs`/`/redoc`/`/openapi.json` disabled by default (`DATASTACK_ENABLE_DOCS=false`), strict CORS origin validation (non-wildcard), `MaxBodySizeMiddleware` (rejecting invalid/negative/duplicate `Content-Length` with `400` and pre-reading chunked bodies up to `max_body_bytes` with single `413`), strict Pydantic v2 `extra="forbid"` + `StrictFiniteFloat` (`OverflowError` guarded, `Class` forbidden), and sanitized `400`/`401`/`404`/`413`/`422`/`500`/`503` responses.
+- **Run & Verify Locally (PowerShell):**
+  - Generate an ephemeral key in memory (never commit `.env`): `$env:DATASTACK_API_KEY = [Convert]::ToHexString((1..24 | ForEach-Object { Get-Random -Maximum 256 }) -as [byte[]])` (or use `RandomNumberGenerator`), then start Uvicorn: `.\.venv\Scripts\python.exe -m datastack.api` (binds `127.0.0.1:8000`, `workers=1`).
+  - Health/readiness: `GET /health` (`200`), `GET /ready` (`200` when serving snapshot + PostgreSQL pool are ready).
+  - Protected endpoints (`X-API-Key`): `POST /api/v1/predict`, `POST /api/v1/explain`, `GET /api/v1/transactions`, `GET /api/v1/transactions/{event_id}`, `GET /api/v1/models/champion`, `GET /api/v1/models/metrics`, `GET /api/v1/drift`, `GET /api/v1/risk/policy`.
+- **Independent Verification Evidence (`2026-12-31`):** `201 passed, 2 skipped, 4 warnings in 171.42s` (historical observed full-suite runtime reduced from `1627.88s` to `171.42s`; not a controlled benchmark). Kafka and PostgreSQL healthy; `pip check: No broken requirements found.`; `git diff --check` passed; M6–M9 artifact identities preserved; M9 undefined `expected_m6_model_sha256` defect corrected with regression coverage; all M10 mentor corrections completed. Live Uvicorn (`127.0.0.1:8000`) + PostgreSQL (`127.0.0.1:5433`) verified: `/health` (`200`), `/ready` (`200`), unauthorized (`401`), genuine ULB validation row `source_row_id=223619` `POST /api/v1/predict` (`200`, `model_score=0.9264142310591734`, `score_abs_diff=0.0`, `HIGH` / `PRIORITY_ESCALATION`), `POST /api/v1/explain` (`200`, `additivity_verified=True`, `residual=1.2068124277675452e-13`, top feature `V14`), `GET /api/v1/transactions?page=1&page_size=5` (`200`, `total_count=100`, `persisted_predictions_available=False`), and `/models/champion`, `/models/metrics`, `/drift`, `/risk/policy` (`200`).
+
+---
+
+## Repository Structure (Milestone 10)
 
 ```text
 DataStack/
 ├── datastack/
 │   ├── __init__.py
+│   ├── api/                  # Secure FastAPI backend (M10)
+│   │   ├── __init__.py
+│   │   ├── __main__.py
+│   │   ├── app.py
+│   │   ├── config.py
+│   │   ├── dependencies.py
+│   │   ├── inference.py
+│   │   ├── repositories.py
+│   │   ├── schemas.py
+│   │   ├── security.py
+│   │   └── routes/
+│   │       ├── __init__.py
+│   │       ├── health.py
+│   │       ├── models.py
+│   │       ├── monitoring.py
+│   │       ├── predictions.py
+│   │       └── transactions.py
 │   ├── audit.py              # Streaming quality audit & CLI (M2)
 │   ├── contracts.py          # Versioned contracts, identity & quarantine (M2)
 │   ├── db.py                 # PostgreSQL config, migrations, repository & CLI (M5)
@@ -262,6 +292,7 @@ DataStack/
 │   ├── 001_initial_schema.sql
 │   └── 002_lineage_dataset_integrity.sql
 ├── tests/
+│   ├── test_api.py
 │   ├── test_audit.py
 │   ├── test_contracts.py
 │   ├── test_db_and_persistence.py
