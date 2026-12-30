@@ -2,7 +2,7 @@
 
 **Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability**
 
-> **Status:** Milestones 1–5 Completed. M1 (`4619631`), M2 (`b185254`), M3 (`293c3d3`), M4 (`c8456f8`), and M5 (PostgreSQL Persistence & Data Lineage; independent verification `133 passed, 1 skipped in 20.42s`) are completed.
+> **Status:** Milestones 1–6 Completed. M1 (`4619631`), M2 (`b185254`), M3 (`293c3d3`), M4 (`c8456f8`), M5 (`0fc822d`), and M6 (Baseline Fraud Classification; mentor approved, independent verification `156 passed, 2 skipped in 38.56s`) completed.
 > **Scope Notice:** Milestones 1–5 (governance, manifest CLI, contracts, quarantine, quality audit, replay, KRaft Kafka, PostgreSQL 16 persistence, migrations, lineage, and offline label import) are implemented. ML training, FastAPI, and frontend are not implemented yet.
 
 ---
@@ -150,7 +150,24 @@ docker compose up -d postgres
 
 ---
 
-## Repository Structure (Milestone 5)
+### Milestone 6 (Completed — Baseline Fraud Classification)
+- **Feature Contract (`datastack/ml_data.py`):** Exact ordered 30 features `("Time", "Amount", "V1".."V28")`; target `"Class"` and all metadata (`event_id`, `source_row_id`, `dataset_sha256`, `replay_run_id`, `processing_timestamp_utc`) strictly excluded.
+- **Chronological 70/15/15 Splitting:** No shuffling or random stratification; equal `Time` groups kept intact across boundaries (`train`: `199,364` / `384` fraud, `val`: `42,722` / `56` fraud, `test`: `42,721` / `52` fraud; `0` cross-split exact feature duplicates).
+- **Pipeline (`datastack/ml_baseline.py`):** `StandardScaler` + `LogisticRegression(class_weight="balanced", solver="lbfgs", C=1.0, max_iter=1000, random_state=42)` fitted exclusively on train (`converged=True`, `n_iter=37/1000`).
+- **Why Accuracy Alone Is Misleading & Why Chronological Splitting Matters:** On the held-out test split, an all-zero majority baseline achieves `99.88%` accuracy while detecting `0/52` fraud cases (`recall=0.0`, `F1=0.0`, `AP=0.0012`). Chronological splitting respects temporal ordering over the two-day window and prevents future-to-past leakage.
+- **Held-Out Test Results (uncalibrated experimental scores):**
+  - Default threshold `0.50`: AP=`0.7069`, PR-AUC (trapezoidal)=`0.7104`, ROC-AUC=`0.9772`, P=`0.0570`, R=`0.8269`, F1=`0.1067`, CM=`{tn: 41958, fp: 711, fn: 9, tp: 43}`.
+  - Frozen validation max-F1 threshold (`0.9999934276023924`): P=`0.9429`, R=`0.6346`, F1=`0.7586`, CM=`{tn: 42667, fp: 2, fn: 19, tp: 33}`.
+- **Trusted Artifact (`artifacts/m6/`, gitignored):** `baseline_logreg.joblib` SHA-256 `7cf7db2bb2ae45eb96666ce1cb0d77d1fbf04ee111aaec7d6123d11da06070b4`; checksum verified prior to `joblib.load`. Publication uses staged backup/rollback across the 3-file bundle (exception-based rollback only, not crash-safe; rollback failure and concurrent publication are not guaranteed to be recoverable) and rejects symlinked or Windows junction-redirected `artifacts/` paths.
+
+```powershell
+.\.venv\Scripts\python.exe -m datastack.ml_baseline train
+.\.venv\Scripts\python.exe -m datastack.ml_baseline verify-artifact
+```
+
+---
+
+## Repository Structure (Milestone 6)
 
 ```text
 DataStack/

@@ -2,7 +2,7 @@
 
 **Canonical Name:** DataStack
 **Product:** Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability
-**Status:** Milestone 5 (PostgreSQL Persistence & Data Lineage) — Completed (independent verification: `133 passed, 1 skipped in 20.42s`; `2` applied & repeatable migrations, `100` canonical transactions, `100` ground-truth labels, `200` lineage observations, `0` unlabeled transactions). M1 (`4619631`), M2 (`b185254`), M3 (`293c3d3`), and M4 (`c8456f8`) completed.
+**Status:** Milestone 6 (Baseline Fraud Classification) — Completed (mentor source review approved; independent verification `156 passed, 2 skipped in 38.56s`, genuine artifact checksum `7cf7db2bb2ae45eb96666ce1cb0d77d1fbf04ee111aaec7d6123d11da06070b4` verified). M1 (`4619631`), M2 (`b185254`), M3 (`293c3d3`), M4 (`c8456f8`), and M5 (`0fc822d`) completed.
 **Important Evidence Boundary:** Unless explicitly marked as verified in the local environment, system architecture, downstream tools, pipeline components, and the 14-milestone roadmap below represent **proposed design specifications**, not implemented code or measured results.
 
 ---
@@ -130,7 +130,7 @@ Local inspection of `data/raw/creditcard.csv` (`2026-12-29`, verified by PowerSh
 | 3 | Historical replay | Preserve source values/order/time, bounded adjustable/unpaced replay, unique `replay_run_id`, monotonic scheduling, atomic JSONL output, verified counts | Completed (`293c3d3`, 108 passed, 1 skipped) |
 | 4 | Kafka streaming / durable processing | Single-node KRaft Compose (`apache/kafka:3.9.0`, `CONTROLLER://kafka:9093`), `confluent-kafka==2.16.2`, explicit topic init (`datastack.transactions.v1`, 3 partitions, RF=1), idempotent producer, fail-fast manual-commit consumer, order-independent identity reconciliation, live 100-event E2E + 120 passed tests | Completed (`c8456f8`) |
 | 5 | PostgreSQL storage and lineage | `postgres:16.6-alpine` (`127.0.0.1:5433`), `psycopg[binary]==3.3.11`, 2 applied & repeatable checksum-verified SQL migrations, strict `transactions` / `transaction_labels` / `kafka_ingestion_lineage` separation, DB-commit-before-Kafka-commit persistence consumer, offline label import, restart durability, 133 passed, 1 skipped in 20.42s | Completed (100 canonical tx, 100 labels, 200 lineage, 0 unlabeled) |
-| 6 | Fraud classification baseline | Chronological splits, class weighting, Logistic Regression, held-out confusion matrix/PR metrics | Planned |
+| 6 | Fraud classification baseline | Chronological 70/15/15 splits, training-only `StandardScaler`, balanced `LogisticRegression` (`n_iter=37/1000`), validation max-F1 threshold `0.999993`, held-out test AP `0.7069` / ROC-AUC `0.9772`, checksum-verified artifact reload, exception-based backup/rollback, 156 passed, 2 skipped in 38.56s | Completed (mentor approved) |
 | 7 | Comparative ML and anomaly detection | Random Forest/XGBoost + optional Isolation Forest on same split; validation-driven selection | Planned |
 | 8 | Explainable predictions and risk policy | SHAP/feature contributions, calibrated/relative score, validated thresholds, provenance/policy versions | Planned |
 | 9 | MLflow, model lifecycle and drift | Versioned artifact, experiment tracking, controlled promotion/rollback, drift checks | Planned |

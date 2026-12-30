@@ -144,5 +144,36 @@
 4. **Migration Integrity:** Recording SHA-256 checksums per SQL migration catches post-apply tampering immediately.
 
 ### M5 Verification Closure
-- Independent verification passed: `133 passed, 1 skipped in 20.42s`; `2` applied and repeatable migrations (`001_initial_schema`, `002_lineage_dataset_integrity`); `100` canonical transactions, `100` ground-truth labels, `200` lineage observations, `0` unlabeled transactions.
+- Independent verification passed: `133 passed, 1 skipped in 20.42s`; `2` applied and repeatable migrations (`001_initial_schema`, `002_lineage_dataset_integrity`); `100` canonical transactions, `100` ground-truth labels, `200` lineage observations, `0` unlabeled transactions; commit `0fc822d`.
 - Infrastructure limitations preserved (local single-node Kafka `RF=1`, single-node PostgreSQL on `127.0.0.1:5433`, initialization `POSTGRES_USER` privileges, at-least-once delivery with idempotent storage).
+
+---
+
+## Milestone 6 — Baseline Fraud Classification
+
+**Date:** 30 December 2026
+**Status:** Completed (mentor source review approved; independent verification: `156 passed, 2 skipped in 38.56s`)
+
+### Exact Versions
+- `scikit-learn==1.9.1`, `pandas==2.3.3`, `numpy==2.4.6`, `scipy==1.17.1`, `joblib==1.6.0`.
+
+### Actual Verification Evidence (`2026-12-30`)
+- Chronological 70/15/15 split (`data/raw/creditcard.csv`, SHA-256 `76274b69...`, `284807` rows):
+  - `train`: `199364` rows (`384` fraud), `Time` `0.0 -> 132928.0`
+  - `validation`: `42722` rows (`56` fraud), `Time` `132929.0 -> 151328.0`
+  - `test`: `42721` rows (`52` fraud), `Time` `151329.0 -> 172792.0`
+  - Exact cross-split feature duplicates: `0` / `0` / `0`.
+- Pipeline: `StandardScaler` + `LogisticRegression(class_weight="balanced", solver="lbfgs", C=1.0, max_iter=1000, random_state=42)` converged at `n_iter=37`.
+- Validation max-F1 threshold: `0.9999934276023924` (validation P=`0.9149`, R=`0.7679`, F1=`0.8350`).
+- Held-out test metrics:
+  - Majority all-zero baseline: Acc=`0.9988`, P/R/F1=`0.0`, CM=`{tn: 42669, fp: 0, fn: 52, tp: 0}`.
+  - Default `0.50`: AP=`0.7069`, PR-AUC(trap)=`0.7104`, ROC-AUC=`0.9772`, P=`0.0570`, R=`0.8269`, F1=`0.1067`, CM=`{tn: 41958, fp: 711, fn: 9, tp: 43}`.
+  - Frozen validation-selected `0.9999934276023924`: P=`0.9429`, R=`0.6346`, F1=`0.7586`, CM=`{tn: 42667, fp: 2, fn: 19, tp: 33}`.
+- Artifact: `artifacts/m6/baseline_logreg.joblib` (`7cf7db2bb2ae45eb96666ce1cb0d77d1fbf04ee111aaec7d6123d11da06070b4`), `reload_consistency_verified=True`.
+- **Final M6 Reliability Corrections (`2026-12-30`):** Restricted CLI artifacts strictly to gitignored `artifacts/` (including symlink/Windows reparse-point rejection, always enforced even when `project_root` is omitted); staged model/metadata/curves with **exception-based backup and rollback** across all 3 files (not crash/power-loss multi-file atomicity) and `reload_consistency_verified: true` persisted; caught `ConvergenceWarning` and aborted non-converged fits; validated finite `[0.0, 1.0]` thresholds and returned scores; enabled `skip_blank_lines=False`, `on_bad_lines="error"`, and source-row uniqueness checks; documented row-hash cross-split duplicate checks and checksum integrity-vs-authenticity limit; `pip check` clean (`No broken requirements found.`).
+- **Final M6 Artifact Safety Verification (`2026-12-30`):** `.\.venv\Scripts\python.exe -m datastack.ml_baseline verify-artifact` verified existing `7cf7db2bb2ae45eb96666ce1cb0d77d1fbf04ee111aaec7d6123d11da06070b4` without retraining. Complete `pytest -q` -> `156 passed, 2 skipped in 35.99s` (2 platform-dependent Windows directory symlink skips: `tests/test_ml_baseline.py:346`, `tests/test_replay.py:394`).
+
+### M6 Verification Closure
+- Mentor source review approved; independent verification passed: `156 passed, 2 skipped in 38.56s` (both skips are Windows directory symlink privilege limitations: `tests/test_ml_baseline.py:346`, `tests/test_replay.py:394`).
+- Existing genuine model artifact checksum verified (`7cf7db2bb2ae45eb96666ce1cb0d77d1fbf04ee111aaec7d6123d11da06070b4`).
+- Limitations preserved: scores are uncalibrated experimental outputs; artifact rollback is exception-based and not crash-safe; rollback failure and concurrent publication are not guaranteed to be recoverable.
