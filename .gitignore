@@ -66,6 +66,14 @@ outputs/
 reports/restricted/
 manifests/local/
 
+# Frontend dependencies, builds, and local env files
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
 # OS and IDE files
 .DS_Store
 Thumbs.db

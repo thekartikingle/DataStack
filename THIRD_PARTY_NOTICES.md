@@ -64,3 +64,31 @@ Pinned lock files: [requirements.lock](requirements.lock) (runtime) and [require
 |---|---|---|---|
 | `apache/kafka` | `3.9.0` | `Apache-2.0` | Single-node KRaft local broker (`127.0.0.1:9092`) |
 | `postgres` | `16.6-alpine` | `PostgreSQL License` | Local PostgreSQL 16 service (`127.0.0.1:5433`, named volume `postgres_data`) |
+
+---
+
+## 3. Frontend npm Packages (Milestone 11, Verified in `frontend/node_modules`)
+
+Pinned lock file: [frontend/package-lock.json](frontend/package-lock.json).
+
+| Package | Installed Version | Role | License |
+|---|---:|---|---|
+| `react` | `19.3.1` | Runtime UI framework | `MIT` |
+| `react-dom` | `19.3.1` | Runtime DOM renderer | `MIT` |
+| `recharts` | `3.11.3` | Runtime grayscale charting | `MIT` |
+| `lucide-react` | `1.97.0` | Runtime icons | `ISC` |
+| `@tanstack/react-query` | `5.109.0` | Runtime API caching & state | `MIT` |
+| `@fontsource/jetbrains-mono` | `6.0.2` | Bundled JetBrains Mono `.woff2` font | `OFL-1.1` |
+| `vite` | `8.4.6` | Dev server, proxy host & bundler | `MIT` |
+| `@vitejs/plugin-react` | `6.4.0` | Dev Vite React plugin | `MIT` |
+| `tailwindcss` | `4.3.5` | Dev utility CSS | `MIT` |
+| `@tailwindcss/vite` | `4.3.5` | Dev Tailwind Vite plugin | `MIT` |
+| `typescript` | `7.1.2` | Dev strict type checker | `Apache-2.0` |
+| `vitest` | `5.1.2` | Dev test runner | `MIT` |
+| `jsdom` | `31.3.0` | Dev DOM test environment | `MIT` |
+| `@testing-library/react` | `16.3.3` | Dev React testing utilities | `MIT` |
+| `@testing-library/jest-dom` | `8.0.0` | Dev DOM assertions | `MIT` |
+| `@testing-library/user-event` | `14.6.15` | Dev interaction testing | `MIT` |
+| `@types/node` | `24.10.0` | Dev Node typings | `MIT` |
+| `@types/react` | `19.2.14` | Dev React typings | `MIT` |
+| `@types/react-dom` | `19.2.3` | Dev React DOM typings | `MIT` |

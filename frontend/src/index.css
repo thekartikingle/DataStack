@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@theme {
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --color-bp-bg: #F3F4F6;
+  --color-bp-surface: #FFFFFF;
+  --color-bp-ink: #111827;
+  --color-bp-border: #E5E7EB;
+  --color-bp-geo: #FAFAFA;
+  --color-bp-secondary: #6B7280;
+  --color-bp-meta: #6B7280;
+}
+
+@layer base {
+  html,
+  body,
+  button,
+  input,
+  select,
+  textarea,
+  table,
+  th,
+  td,
+  code,
+  pre {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  body {
+    background-color: #F3F4F6;
+    color: #111827;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+
+  /* Ensure Recharts SVG labels and tooltips strictly inherit JetBrains Mono */
+  .recharts-wrapper,
+  .recharts-wrapper text,
+  .recharts-tooltip-wrapper {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  }
+
+  :focus-visible {
+    outline: 2px solid #111827;
+    outline-offset: 2px;
+  }
+}
+
+.bp-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.bp-card-interactive:hover {
+  border-color: #111827;
+}
+
+.bp-meta-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #6B7280;
+}
+
+/* Monochrome hatch pattern utility for non-color risk differentiation */
+.bp-pattern-low {
+  background-color: #FFFFFF;
+}
+
+.bp-pattern-medium {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #F3F4F6,
+    #F3F4F6 3px,
+    #FFFFFF 3px,
+    #FFFFFF 6px
+  );
+}
+
+.bp-pattern-high {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #111827,
+    #111827 2px,
+    #1F2937 2px,
+    #1F2937 6px
+  );
+}
+
+/* Subtle horizontal scrollbar styling for controlled table overflow */
+.bp-scroll-x {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}

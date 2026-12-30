@@ -2,8 +2,8 @@
 
 **Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability**
 
-> **Status:** Milestones 1–10 Completed (**10/14 — 71.43%**; M1–M9 commits `4619631`..`b57977d`, **M10 mentor approved**; independent verification: `201 passed, 2 skipped, 4 warnings in 171.42s`, Kafka & PostgreSQL healthy, `pip check` clean, `git diff --check` passed). **Next: M11 — Frontend and Interactive Dashboard (not started).**
-> **Scope Notice:** Milestones 1–10 (governance, manifest CLI, contracts, quarantine, quality audit, replay, KRaft Kafka, PostgreSQL 16 persistence, migrations, lineage, offline label import, M6 baseline, M7 comparative ML, M8 TreeSHAP + 3-tier risk policy, M9 MLflow + lifecycle + drift, and M10 Secure FastAPI backend) are completed. Frontend and interactive dashboard (M11) and M12–M14 are not started yet.
+> **Status:** Milestones 1–10 Completed (**10/14 — 71.43%**; M1–M10 commits `4619631`..`9bfec0c`); **Milestone 11 — Frontend & Interactive Dashboard: In Progress / Awaiting Mentor Review** (`tsc --noEmit` clean, `13 passed` Vitest/RTL tests in `11.47s`, `vite build` `2.36s`, `0` npm vulnerabilities, live Vite proxy → FastAPI → PostgreSQL smoke test passed).
+> **Scope Notice:** Milestones 1–11 (governance, manifest CLI, contracts, quarantine, quality audit, replay, KRaft Kafka, PostgreSQL 16 persistence, migrations, lineage, offline label import, M6 baseline, M7 comparative ML, M8 TreeSHAP + 3-tier risk policy, M9 MLflow + lifecycle + drift, M10 Secure FastAPI backend, and M11 Monospace Blueprint React dashboard) are implemented. Milestones 12–14 are not started yet.
 
 ---
 
@@ -246,9 +246,19 @@ docker compose up -d postgres
   - Protected endpoints (`X-API-Key`): `POST /api/v1/predict`, `POST /api/v1/explain`, `GET /api/v1/transactions`, `GET /api/v1/transactions/{event_id}`, `GET /api/v1/models/champion`, `GET /api/v1/models/metrics`, `GET /api/v1/drift`, `GET /api/v1/risk/policy`.
 - **Independent Verification Evidence (`2026-12-31`):** `201 passed, 2 skipped, 4 warnings in 171.42s` (historical observed full-suite runtime reduced from `1627.88s` to `171.42s`; not a controlled benchmark). Kafka and PostgreSQL healthy; `pip check: No broken requirements found.`; `git diff --check` passed; M6–M9 artifact identities preserved; M9 undefined `expected_m6_model_sha256` defect corrected with regression coverage; all M10 mentor corrections completed. Live Uvicorn (`127.0.0.1:8000`) + PostgreSQL (`127.0.0.1:5433`) verified: `/health` (`200`), `/ready` (`200`), unauthorized (`401`), genuine ULB validation row `source_row_id=223619` `POST /api/v1/predict` (`200`, `model_score=0.9264142310591734`, `score_abs_diff=0.0`, `HIGH` / `PRIORITY_ESCALATION`), `POST /api/v1/explain` (`200`, `additivity_verified=True`, `residual=1.2068124277675452e-13`, top feature `V14`), `GET /api/v1/transactions?page=1&page_size=5` (`200`, `total_count=100`, `persisted_predictions_available=False`), and `/models/champion`, `/models/metrics`, `/drift`, `/risk/policy` (`200`).
 
+## Milestone 11 — Frontend & Interactive Dashboard (In Progress / Awaiting Mentor Review)
+
+- **Stack (`frontend/`, Node `v24.19.0`, npm `11.17.0`):** `react@19.3.1`, `react-dom@19.3.1`, `typescript@7.1.2` (strict), `vite@8.4.6`, `tailwindcss@4.3.5` (`@tailwindcss/vite@4.3.5`), `recharts@3.11.3`, `lucide-react@1.97.0`, `@tanstack/react-query@5.109.0`, bundled `@fontsource/jetbrains-mono@6.0.2` (`OFL-1.1`), `vitest@5.1.2`, `@testing-library/react@16.3.3`. `npm install` audit reported `0` vulnerabilities.
+- **Design & 9 Pages (Monospace Blueprint):** Enterprise `#F3F4F6` / `#FFFFFF` / `#111827` / `#E5E7EB` grayscale design with JetBrains Mono everywhere, abstract SVG blueprint patterns, 256px sidebar + 64px sticky header with module search + mobile drawer: **Overview**, **Transactions**, **Fraud Investigation**, **Model Performance**, **AI Explainability**, **Model Registry (Champion Registry Overview)**, **Drift Monitoring**, **Risk Policy**, and **System Health**.
+- **Secure Local Vite API Proxy (`frontend/server/proxy.ts`):** Binds to `127.0.0.1:5173`, restricts backend target to loopback (`http://127.0.0.1:8000`), allowlists exact required paths/methods/query params, rejects traversal and unknown routes (`403`/`405`), validates `Host`/`Origin`, strips client `X-API-Key`/`Authorization`/`Cookie`, injects server-side `DATASTACK_API_KEY` only on protected routes, and fails closed (`503`) if missing/weak. Zero `VITE_` secrets.
+- **Run Locally (PowerShell):**
+  - Copy `frontend/.env.example` to `frontend/.env` (gitignored) with the same `DATASTACK_API_KEY` as the running FastAPI backend, then run `npm --prefix frontend run dev` (`http://127.0.0.1:5173`).
+  - Checks: `npm --prefix frontend run typecheck`, `npm --prefix frontend test`, `npm --prefix frontend run build`.
+- **Verification Evidence (`2026-12-31`):** `tsc --noEmit` clean; Vitest `3 passed (13 tests) in 11.47s`; production build `2.36s`; live Vite proxy → FastAPI → PostgreSQL smoke test verified `/health` (`200`), `/ready` (`200`), `GET /api/v1/transactions` (`total_count=100`, row `#1` `c523a2fd...`), `POST /api/v1/predict` (`200`, `score=0.0002018005855474749`, `LOW`), `POST /api/v1/explain` (`200`, `additivity_verified=true`, `residual=1.2145709785138514e-13`), `/champion` (`v2`), `/models/metrics` (`200`), `/drift` (`5` windows), `/risk/policy` (`m8-v1.0`), blocked path (`403`), blocked method (`405`), and zero key leakage.
+
 ---
 
-## Repository Structure (Milestone 10)
+## Repository Structure (Milestone 11)
 
 ```text
 DataStack/

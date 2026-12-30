@@ -293,3 +293,23 @@
 1. **Startup Snapshot & Lifespan Verification:** Verifying the MLflow registry ledger, model checksum, policy compatibility, and `TreeExplainer` once during FastAPI lifespan prevents per-request model loading overhead and fails closed (`/ready` `503`) if any integrity check fails.
 2. **Fail-Closed API Security Boundaries:** Constant-time `hmac.compare_digest` key comparison, rejecting weak/placeholder keys at startup (`503`), disabling interactive OpenAPI docs in non-local/default config, rejecting oversized bodies before JSON parsing (`413`), and forbidding extra fields (`Class`) enforce defense-in-depth.
 3. **Read-Only Connection Pooling & Concurrency:** `psycopg_pool.ConnectionPool` with bounded pool size (`min=1, max=4`), `statement_timeout`, and `SET TRANSACTION READ ONLY` isolates read queries, while `BoundedSemaphore` protects CPU-bound TreeSHAP inference from threadpool saturation (`503 SERVICE_OVERLOADED`).
+
+---
+
+## Milestone 11 — Frontend & Interactive Dashboard
+
+**Date:** 31 December 2026
+**Status:** In Progress / Awaiting Mentor Review (`tsc --noEmit` clean, `13 passed` Vitest/RTL tests in `11.47s`, `vite build` `2.36s`, `0` npm vulnerabilities, live Vite proxy → FastAPI → PostgreSQL smoke test passed)
+
+### Key Measured Evidence (`2026-12-31`)
+- **Environment & Dependencies:** Node `v24.19.0`, npm `11.17.0`; `react@19.3.1`, `typescript@7.1.2`, `vite@8.4.6`, `tailwindcss@4.3.5`, `recharts@3.11.3`, `lucide-react@1.97.0`, `@tanstack/react-query@5.109.0`, `@fontsource/jetbrains-mono@6.0.2` (`OFL-1.1`), `vitest@5.1.2`. `npm install` reported `0` vulnerabilities.
+- **Live Vite Proxy → FastAPI → PostgreSQL Smoke Test (`127.0.0.1:5173` → `127.0.0.1:8000`):**
+  - `GET /health` (`200`), `GET /ready` (`200`), spoofed client `X-API-Key` stripped & server key injected for `GET /api/v1/transactions?page=1&page_size=5` (`total_count=100`, `Class` excluded).
+  - Genuine persisted row `#1` (`c523a2fdd3effb3d6f78142484dd0f6971e73ec3aabe0ce8e7dd158cddc9dc86`): `POST /api/v1/predict` (`200`, `model_score=0.0002018005855474749`, `LOW`), `POST /api/v1/explain` (`200`, `additivity_verified=true`, `residual=1.2145709785138514e-13`).
+  - `GET /api/v1/models/champion` (`v2`, `48ad00ab...`), `/models/metrics` (`200`), `/drift` (`5` windows), `/risk/policy` (`m8-v1.0`); disallowed path `POST /api/v1/admin/promote` (`403`), disallowed method `GET /api/v1/predict` (`405`), zero API key leakage in responses or HTML.
+- **Limitations Preserved:** Trusted local development proxy only (not public auth/TLS); browser visual screenshot capture unavailable in this terminal-only session; no ROC/PR curves or global SHAP charts invented where API does not expose them; `/ready` does not check Kafka.
+
+### Concepts Learned, Industry Relevance & Interview Topics
+1. **BFF / Dev-Proxy Secret Isolation:** Keeping API keys strictly inside the server-side proxy (`DATASTACK_API_KEY`, never `VITE_*`), stripping client headers, and enforcing path/method/query allowlists prevent credential exposure in browser bundles and block open-proxy abuse.
+2. **Contract-Strict Data Mapping in UI:** Mapping `time_seconds → Time`, `amount → Amount`, and `V1..V28` explicitly in a pure tested mapper prevents silent schema drift and guarantees ground-truth `Class` or metadata never enter inference requests.
+3. **Honest ML UI Semantics:** Distinguishing full offline datasets from persisted subsets, uncalibrated scores from probabilities, anomaly scores from supervised models, historical replay drift from live monitoring, and non-color-only monochrome accessibility patterns reflects enterprise risk-platform standards.

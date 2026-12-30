@@ -2,7 +2,7 @@
 
 **Canonical Name:** DataStack
 **Product:** Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability
-**Status:** Milestones 1–10 Completed (**10/14 — 71.43%**; M1–M9 commits `4619631`..`b57977d`, **M10 mentor approved**; independent verification: `201 passed, 2 skipped, 4 warnings in 171.42s`, Kafka & PostgreSQL healthy, `pip check` clean, `git diff --check` passed). Next: **M11 — Frontend and Interactive Dashboard** (not started).
+**Status:** Milestones 1–10 Completed (**10/14 — 71.43%**; M1–M10 commits `4619631`..`9bfec0c`); **Milestone 11 — Frontend & Interactive Dashboard: In Progress / Awaiting Mentor Review** (`tsc --noEmit` clean, `13 passed` Vitest/RTL tests, Vite production build `2.36s`, `0` npm audit vulnerabilities, live Vite proxy → FastAPI → PostgreSQL smoke test passed).
 **Important Evidence Boundary:** Unless explicitly marked as verified in the local environment, system architecture, downstream tools, pipeline components, and the 14-milestone roadmap below represent **proposed design specifications**, not implemented code or measured results.
 
 ---
@@ -36,7 +36,7 @@ Target operational capabilities:
 - **No Customer/Account Claims on Initial Dataset:** The candidate dataset lacks customer IDs, merchant names, locations, devices, or account histories; avoid customer-level credit decisions, account-level risk claims, or Redis customer-velocity checks on the initial dataset.
 
 ### 1.4 Non-Negotiable Engineering Rules
-1. **Build only the current milestone** (Milestones 1–10 completed; next: **M11 — Frontend and Interactive Dashboard**, not started; M11–M14 out of scope).
+1. **Build only the current milestone** (Milestones 1–10 completed; **Milestone 11 — Frontend & Interactive Dashboard** In Progress / Awaiting Mentor Review; M12–M14 out of scope).
 2. **Never invent data, labels, metrics, or results:** Do not fabricate financial transaction records (no PaySim/BAF synthetic data presented as historical fact). Every measured number must come from an actual repository script.
 3. **Chronological splitting:** Split datasets chronologically (respecting the two-day historical boundary).
 4. **Leakage prevention:** Fit preprocessing strictly on training data only.
@@ -135,7 +135,7 @@ Local inspection of `data/raw/creditcard.csv` (`2026-12-29`, verified by PowerSh
 | 8 | Explainable predictions and risk policy | `shap==0.51.0` TreeExplainer (`tree_path_dependent`, `raw` / `predict_proba`), validation-only global summary (`n=500`, `seed=42`, `max_resid=1.228e-13`, unchanged), local validation explanation (`row=223619`, `resid=1.207e-13`), versioned 3-tier policy `m8-v1.0` (`L=0.059700642980824024`, `H=0.14545796133835204`, HIGH precision `81.03%`, combined recall `91.07%`, alerts `165/42722` `3.86/1000`, missed `5`), `pip check` clean, `182 passed, 2 skipped in 63.34s` | Completed (mentor approved; Git publication pending) |
 | 9 | MLflow, model lifecycle and drift | `mlflow==3.19.0` (SQLite + HTTP `127.0.0.1:5000`), 4 historical runs (`267` metrics, `63` params; `M6: 4d4c1d4`, `M7: ed1e7d1`), 4 registered versions (`champion=random_forest v2`, `m8-v1.0`, `reconciled=true`, `0` unresolved), drift schema `1.1` (`709bfdc2...`, `42,722` validation tx, `165` alerts), `pip check` clean, `189 passed, 2 skipped, 3 warnings in 128.59s` | Completed (mentor approved) |
 | 10 | Secure FastAPI | Application factory + lifespan (`datastack.api`), `X-API-Key` constant-time auth (fail-closed if weak/missing), strict Pydantic v2 + overflow guard + chunked `413` / invalid `Content-Length` `400` middleware, bounded `psycopg_pool` read-only DB access with partial-init cleanup & deterministic pagination, verified MLflow `champion` (`random_forest v2`) + `TreeExplainer` + immutable `m8-v1.0` policy + cached M7/M9 monitoring snapshots, M9 `expected_m6_model_sha256` fix, `201 passed, 2 skipped, 4 warnings in 171.42s`, `pip check` & `git diff --check` clean | Completed (mentor approved) |
-| 11 | Financial intelligence frontend | API-driven metrics/alerts, evidence, replay controls, accessibility, empty/loading/error states | Planned |
+| 11 | Financial intelligence frontend | React 19 + TypeScript (strict) + Vite 8 + Tailwind CSS 4 + Recharts + Lucide + TanStack Query Monospace Blueprint dashboard (`frontend/`), 9 pages, bundled JetBrains Mono (`OFL-1.1`), strict allowlisted loopback Vite API proxy with server-side `X-API-Key` injection, `tsc --noEmit` clean, `13 passed` Vitest/RTL tests, production build `2.36s`, live proxy smoke test passed | In Progress / Awaiting Mentor Review |
 | 12 | Observability and failure recovery | Metrics/log correlation, intentional crash/restart reconciliation, measured performance/reliability | Planned |
 | 13 | Security, Docker and CI/CD | Reproducible Compose, scoped services, scanning/tests, no leaked secrets/data, license/SBOM checks | Planned |
 | 14 | Benchmarking and portfolio delivery | Measured performance/ML/recovery report, ADRs, README, 60s demo, optional licensed static showcase | Planned |

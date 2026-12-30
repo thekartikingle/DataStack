@@ -1,6 +1,6 @@
 # DataStack Roadmap
 
-This roadmap tracks the proposed 14-milestone delivery plan from [SPEC.md](SPEC.md). Milestones 1–10 are **completed (10/14 — 71.43%)** (`4619631`..`b57977d` and mentor-approved M10); next: **M11 — Frontend and Interactive Dashboard** (not started); Milestones 11–14 remain proposed design targets until verified with implemented code and test evidence.
+This roadmap tracks the proposed 14-milestone delivery plan from [SPEC.md](SPEC.md). Milestones 1–10 are **completed (10/14 — 71.43%)** (`4619631`..`9bfec0c`); **Milestone 11 — Frontend & Interactive Dashboard is In Progress / Awaiting Mentor Review**; Milestones 12–14 remain proposed design targets until verified with implemented code and test evidence.
 
 | # | Milestone | Minimum Acceptance / Evidence | Status |
 |---:|---|---|---|
@@ -14,7 +14,7 @@ This roadmap tracks the proposed 14-milestone delivery plan from [SPEC.md](SPEC.
 | 8 | Explainable predictions and risk policy | `shap==0.51.0` TreeExplainer on verified M7 RF, validation-only global (`n=500`, `seed=42`, unchanged) & local additivity (`~1.2e-13`), versioned 3-tier policy `m8-v1.0` (`L=0.059700642980824024`, `H=0.14545796133835204`, HIGH P=`81.03%`, alerts `165/42722` `3.86/1000`, recall `91.07%`, missed `5`); M8 artifacts & `pip check` verified | Completed (`182 passed, 2 skipped in 63.34s`; mentor approved; Git publication pending) |
 | 9 | MLflow, model lifecycle and drift | `mlflow==3.19.0` (HTTP `127.0.0.1:5000` verified), 4 historical runs (`267` metrics, `63` params), 4 registered versions (`champion=random_forest v2`, `m8-v1.0`, `reconciled=true`, `0` unresolved), drift schema `1.1` (`709bfdc2...`, `42,722` tx, `165` alerts), `pip check` clean | Completed (`189 passed, 2 skipped, 3 warnings in 128.59s`; mentor approved) |
 | 10 | Secure FastAPI | Application factory + lifespan (`datastack.api`), `X-API-Key` constant-time auth, strict Pydantic v2 + overflow guard + chunked `413` / invalid `Content-Length` `400` middleware, bounded `psycopg_pool` read-only DB access with cleanup & deterministic pagination, immutable MLflow `champion` + `TreeExplainer` + `m8-v1.0` policy + cached M7/M9 monitoring snapshots, M9 `expected_m6_model_sha256` fix, Kafka & PG healthy | Completed (`201 passed, 2 skipped, 4 warnings in 171.42s`; mentor approved) |
-| 11 | Financial intelligence frontend | Genuine API-driven metrics/alerts, evidence views, replay controls, accessibility, empty/loading/error states | Planned |
+| 11 | Financial intelligence frontend | React 19 + TypeScript (strict) + Vite 8 + Tailwind CSS 4 Monospace Blueprint dashboard (`frontend/`), 9 API-driven pages, bundled JetBrains Mono, strict allowlisted loopback Vite proxy, `13 passed` Vitest/RTL tests, live proxy smoke test passed | In Progress / Awaiting Mentor Review |
 | 12 | Observability and failure recovery | Metrics/log correlation IDs, intentional crash/restart reconciliation, measured performance/reliability | Planned |
 | 13 | Security, Docker and CI/CD | Reproducible Docker Compose, scoped services, security/secret/container scanning, SBOM & license checks | Planned |
 | 14 | Benchmarking and portfolio delivery | Measured performance/ML/recovery report, ADRs, README, 60s actual demo, optional licensed static showcase | Planned |
