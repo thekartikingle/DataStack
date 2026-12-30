@@ -1,4 +1,4 @@
-# Runtime dependency lock file for DataStack (Milestone 6)
+# Runtime dependency lock file for DataStack (Milestone 7)
 # Python: 3.11.0 (Windows x64)
 # Verified installed versions in .venv:
 
@@ -17,3 +17,4 @@ scipy==1.17.1
 threadpoolctl==3.8.0
 typing_extensions==4.16.0
 tzdata==2026.6
+xgboost==3.2.0

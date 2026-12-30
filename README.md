@@ -2,8 +2,8 @@
 
 **Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability**
 
-> **Status:** Milestones 1–6 Completed. M1 (`4619631`), M2 (`b185254`), M3 (`293c3d3`), M4 (`c8456f8`), M5 (`0fc822d`), and M6 (Baseline Fraud Classification; mentor approved, independent verification `156 passed, 2 skipped in 38.56s`) completed.
-> **Scope Notice:** Milestones 1–5 (governance, manifest CLI, contracts, quarantine, quality audit, replay, KRaft Kafka, PostgreSQL 16 persistence, migrations, lineage, and offline label import) are implemented. ML training, FastAPI, and frontend are not implemented yet.
+> **Status:** Milestones 1–7 Completed (**7/14 — 50%**). M1 (`4619631`), M2 (`b185254`), M3 (`293c3d3`), M4 (`c8456f8`), M5 (`0fc822d`), M6 (`4d4c1d4`), and **Milestone 7 (Comparative ML & Anomaly Detection; final mentor approval, independent verification `170 passed, 2 skipped in 51.30s`, `0` failures, `pip check` passed)** completed.
+> **Scope Notice:** Milestones 1–7 (governance, manifest CLI, contracts, quarantine, quality audit, replay, KRaft Kafka, PostgreSQL 16 persistence, migrations, lineage, offline label import, M6 baseline classifier, and M7 comparative ML + anomaly detection) are implemented. SHAP/explainability, MLflow, FastAPI, and frontend are not implemented yet.
 
 ---
 
@@ -46,7 +46,7 @@ See [SPEC.md](SPEC.md) and [ROADMAP.md](ROADMAP.md) for full details.
 |---|---|
 | OS / Shell | Windows PowerShell |
 | Python | 3.11.0 (`.venv`) |
-| Test Runner | `pytest 9.2.0` (`133 passed, 1 skipped in 20.42s` independent verification including real Kafka + PostgreSQL integration tests) |
+| Test Runner | `pytest 9.2.0` (`170 passed, 2 skipped in 51.30s` independent verification, `0` failures, including real Kafka + PostgreSQL integration tests; 2 Windows directory symlink skips) |
 | Approved M4/M5 Versions | `confluent-kafka==2.16.2` (`Apache-2.0`), `psycopg[binary]==3.3.11` (`LGPL-3.0-only`), `apache/kafka:3.9.0`, `postgres:16.6-alpine` (bound to `127.0.0.1:5433` to avoid host port `5432` conflict) |
 | M5 Live Persistence & Restart | `100` canonical transactions, `100` separate ground-truth labels (`0` unlabeled), `200` lineage observations across 2 replay runs (`replay-aadacf8fcc274512bf1b1c3ddeb43059`, `replay-d64ac0ef1041418e9d56b04f5bf12afe`); persisted intact after `docker compose restart postgres` |
 | M4 Live Kafka E2E (`datastack.transactions.v1`) | Run `replay-ec7e462d57f94fa1a4d655d6059b9b1f`; `100` attempted/acknowledged, `0` failed, `100` unique validated events, `0` duplicates/invalid/commit errors, `100` stale skipped, partitions `{"0": 31, "1": 31, "2": 38}`, order-independent reconciliation `True` |
@@ -167,7 +167,31 @@ docker compose up -d postgres
 
 ---
 
-## Repository Structure (Milestone 6)
+### Milestone 7 (Completed — Comparative ML & Anomaly Detection)
+- **Approved New Dependency:** `xgboost==3.2.0` (`Apache-2.0`, CPU `tree_method="hist"`, `device="cpu"`, max `4` worker threads). No other direct dependencies added (`pip check` passed).
+- **Modules (`datastack/ml_models.py`, `datastack/ml_compare.py`):** Reuses the exact verified M6 chronological split (`train=199,364`, `val=42,722`, `test=42,721`; invariants enforced) and existing M6 `LogisticRegression` artifact (`7cf7db2bb2ae45eb96666ce1cb0d77d1fbf04ee111aaec7d6123d11da06070b4`, unchanged and not retrained).
+- **Final Reliability Safeguards:** SHA-256 verification of `comparison_curves.json` (`cab49b9f0d2af22d34ae06498ccd7e08968288cde4ba72ffaf2981475a0682b3`) alongside all 4 model checksums; exact expected bare filenames per family rejecting traversal/absolute paths/symlinks; M7 outputs restricted to validated `artifacts/m7`; losing candidates released promptly during search; duplicate/empty `config_id` rejection; pre-cast integer binary label validation and `[0.0, 1.0]` probability score enforcement (preserving unrestricted finite anomaly scores).
+- **Model Families & Bounded Validation-Only Search:**
+  - **Bagging (`RandomForestClassifier`, 6 configs):** Independent trees trained on bootstrapped subsets (`class_weight` `"balanced"` or `"balanced_subsample"`, `max_depth` 10–20, no `StandardScaler` needed). Selected `rf_06` (`Val AP=0.876412`).
+  - **Boosting (`XGBClassifier`, 6 configs):** Sequential residual-correcting trees (`scale_pos_weight=518.1771` from `train` only, early stopping on `validation` only, no `StandardScaler` needed). Selected `xgb_05` (`best_iteration=158`, `Val AP=0.867587`).
+  - **Unsupervised Anomaly Detection (`IsolationForest`, 4 configs):** Fitted strictly on `X_train` with zero labels or label weights (`contamination="auto"`). Scores transformed via `-decision_function(X)` (higher = more anomalous; native `> 0.0` matches `predict == -1`). Anomaly scores are **not** fraud probabilities. Selected `if_04` (`Val AP=0.039567`).
+- **Held-Out Test Comparison (Validation Max-F1 Thresholds; Overall Winner Selected by Validation AP Only: `random_forest`):**
+  - `logistic_regression` (M6 reused): Test AP=`0.706915`, PR-AUC(trap)=`0.710399`, ROC-AUC=`0.977236`, Thr=`0.999993`, P=`0.9429`, R=`0.6346`, F1=`0.7586`, CM=`{tn: 42667, fp: 2, fn: 19, tp: 33}`
+  - `random_forest` (`rf_06`, recommended): Val AP=`0.876412`, Test AP=`0.780262`, PR-AUC(trap)=`0.779950`, ROC-AUC=`0.959148`, Thr=`0.225616`, P=`0.8298`, R=`0.7500`, F1=`0.7879`, CM=`{tn: 42661, fp: 8, fn: 13, tp: 39}`
+  - `xgboost` (`xgb_05`): Test AP=`0.762143`, PR-AUC(trap)=`0.761851`, ROC-AUC=`0.981018`, Thr=`0.948498`, P=`0.7800`, R=`0.7500`, F1=`0.7647`, CM=`{tn: 42658, fp: 11, fn: 13, tp: 39}`
+  - `isolation_forest` (`if_04`, unsupervised): Test AP=`0.053276`, PR-AUC(trap)=`0.051153`, ROC-AUC=`0.939593`, Thr=`0.064334`, P=`0.0870`, R=`0.5000`, F1=`0.1481`, CM=`{tn: 42396, fp: 273, fn: 26, tp: 26}`
+  - Majority all-zero baseline: Acc=`0.998783`, AP=`0.001217`, PR-AUC(trap)=`0.500609` (illustrates why trapezoidal PR-AUC misleads on constant scores and why accuracy alone is misleading on imbalanced fraud data).
+- **Key Caveats:** M6 held-out test metrics were already known prior to M7 design (the test split is not a completely untouched blind dataset); historical two-day PCA features lack customer/merchant semantics; model scores are uncalibrated experimental outputs (and Isolation Forest scores are ranking signals, not probabilities); artifact checksums verify integrity against local metadata rather than cryptographic authenticity; multi-file bundle publication uses exception-based backup/rollback (not crash-safe).
+
+```powershell
+.\.venv\Scripts\python.exe -m datastack.ml_compare train-compare
+.\.venv\Scripts\python.exe -m datastack.ml_compare show-results
+.\.venv\Scripts\python.exe -m datastack.ml_compare verify-artifacts
+```
+
+---
+
+## Repository Structure (Milestone 7)
 
 ```text
 DataStack/
@@ -182,9 +206,14 @@ DataStack/
 │   ├── kafka_producer.py     # Idempotent replay producer & callback accounting (M4)
 │   ├── label_import.py       # Offline ground-truth label import CLI (M5)
 │   ├── manifest.py           # Dataset manifest builder & CLI (M1)
+│   ├── ml_baseline.py        # Baseline LogisticRegression & artifact safety (M6)
+│   ├── ml_compare.py         # Comparative ML training, evaluation & CLI (M7)
+│   ├── ml_data.py            # Dataset validation, feature contract & 70/15/15 split (M6)
+│   ├── ml_models.py          # M7 model configs, builders & score evaluation
 │   └── replay.py             # Streaming historical replay engine & CLI (M3)
 ├── migrations/
-│   └── 001_initial_schema.sql
+│   ├── 001_initial_schema.sql
+│   └── 002_lineage_dataset_integrity.sql
 ├── tests/
 │   ├── test_audit.py
 │   ├── test_contracts.py
@@ -192,6 +221,8 @@ DataStack/
 │   ├── test_kafka.py
 │   ├── test_kafka_integration.py
 │   ├── test_manifest.py
+│   ├── test_ml_baseline.py
+│   ├── test_ml_compare.py
 │   ├── test_pg_kafka_integration.py
 │   └── test_replay.py
 ├── .env.example              # Safe env var template (.env is gitignored)

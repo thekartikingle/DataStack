@@ -177,3 +177,43 @@
 - Mentor source review approved; independent verification passed: `156 passed, 2 skipped in 38.56s` (both skips are Windows directory symlink privilege limitations: `tests/test_ml_baseline.py:346`, `tests/test_replay.py:394`).
 - Existing genuine model artifact checksum verified (`7cf7db2bb2ae45eb96666ce1cb0d77d1fbf04ee111aaec7d6123d11da06070b4`).
 - Limitations preserved: scores are uncalibrated experimental outputs; artifact rollback is exception-based and not crash-safe; rollback failure and concurrent publication are not guaranteed to be recoverable.
+
+---
+
+## Milestone 7 — Comparative Machine Learning & Anomaly Detection
+
+**Date:** 30 December 2026
+**Status:** Completed (final mentor approval; independent verification: `170 passed, 2 skipped in 51.30s`, `0` failures, `pip check` passed; project completion **7/14 — 50%**)
+
+### Exact Versions
+- Newly approved direct dependency: `xgboost==3.2.0` (`Apache-2.0`; no new transitive packages required on Windows CPU; `pip check` clean).
+- Existing pinned ML stack: `scikit-learn==1.9.1`, `pandas==2.3.3`, `numpy==2.4.6`, `scipy==1.17.1`, `joblib==1.6.0`.
+
+### Actual Verification Evidence (`2026-12-30`)
+- **Dataset & Exact Split Reuse:** `data/raw/creditcard.csv` (`76274b69...`); `train=199364` (`384` fraud), `validation=42722` (`56` fraud), `test=42721` (`52` fraud), `0` cross-split exact feature duplicates.
+- **M6 Artifact Preserved:** `artifacts/m6/baseline_logreg.joblib` verified unchanged (`7cf7db2bb2ae45eb96666ce1cb0d77d1fbf04ee111aaec7d6123d11da06070b4`).
+- **Selected Configs (Validation AP Only; overall winner `random_forest`):**
+  - `logistic_regression` (reused M6): Val AP=`0.839355`, Test AP=`0.706915`, ROC-AUC=`0.977236`, Thr=`0.999993`, P=`0.9429`, R=`0.6346`, F1=`0.7586`, CM=`{tn: 42667, fp: 2, fn: 19, tp: 33}`.
+  - `random_forest` (`rf_06`: `300` trees, `max_depth=14`, `min_samples_leaf=2`, `max_features="log2"`, `class_weight="balanced_subsample"`, fit `114.35s`): Val AP=`0.876412`, Test AP=`0.780262`, ROC-AUC=`0.959148`, Thr=`0.225616`, P=`0.8298`, R=`0.7500`, F1=`0.7879`, CM=`{tn: 42661, fp: 8, fn: 13, tp: 39}`.
+  - `xgboost` (`xgb_05`: `max_depth=3`, `lr=0.08`, `subsample=0.9`, `colsample_bytree=0.7`, `reg_alpha=0.1`, `reg_lambda=2.0`, `scale_pos_weight=518.1771` train-only, `best_iteration=158`, fit `7.03s`): Val AP=`0.867587`, Test AP=`0.762143`, ROC-AUC=`0.981018`, Thr=`0.948498`, P=`0.7800`, R=`0.7500`, F1=`0.7647`, CM=`{tn: 42658, fp: 11, fn: 13, tp: 39}`.
+  - `isolation_forest` (`if_04`: `200` trees, `max_samples=1024`, `contamination="auto"`, zero labels used in fit, fit `1.87s`): Val AP=`0.039567`, Test AP=`0.053276`, ROC-AUC=`0.939593`, Thr=`0.064334`, P=`0.0870`, R=`0.5000`, F1=`0.1481`, CM=`{tn: 42396, fp: 273, fn: 26, tp: 26}`.
+- **Majority All-Zero Reference:** Acc=`0.998783`, AP=`0.001217`, PR-AUC(trap)=`0.500609`, ROC-AUC=`0.500000`, P/R/F1=`0.0`, CM=`{tn: 42669, fp: 0, fn: 52, tp: 0}`.
+- **M7 Artifact Checksums (`artifacts/m7/`):**
+  - `random_forest.joblib`: `48ad00ab5b8fd2a1c5b5c4749c257ded46cea5db0d01eacae6e8ad2cb7bb8225` (`max_abs_diff=0.0`)
+  - `xgboost.joblib`: `5eda8b5b32995d64ec414381fb96829477f9bc80d72764d8420eb6b46d394058` (`max_abs_diff=0.0`)
+  - `isolation_forest.joblib`: `833b0e82710cc65ad772a30fb9b814253f85d089dfca5f8b626cd08561bf22db` (`max_abs_diff=0.0`)
+- **Full Test Suite (pre-correction baseline):** `.\.venv\Scripts\python.exe -m pytest -q` -> `165 passed, 2 skipped in 45.72s` (2 Windows directory symlink skips).
+- **Final M7 Reliability Corrections (`2026-12-30`):** Stored and verified `comparison_curves.json` SHA-256 (`cab49b9f0d2af22d34ae06498ccd7e08968288cde4ba72ffaf2981475a0682b3`) in `artifacts/m7/comparison_results.json` without retraining; enforced exact expected bare artifact filenames rejecting traversal/absolute paths/symlinks; restricted M7 outputs strictly to validated `artifacts/m7`; released losing candidates immediately while keeping all metric records and deterministic tie-breaking; rejected empty/duplicate `config_id`s; validated original labels before integer casting (requiring non-empty integer binary `{0, 1}` with both classes) and rejected non-finite or out-of-`[0, 1]` supervised probability scores while preserving unrestricted finite anomaly scores.
+
+### M7 Verification Closure
+- Final mentor approval received (**7/14 milestones completed — 50%**).
+- Independent verification passed: `170 passed, 2 skipped in 51.30s` (`0` test failures; 2 Windows directory symlink skips: `tests/test_ml_baseline.py:346`, `tests/test_replay.py:394`).
+- `pip check` passed; all four model checksums (`random_forest`, `xgboost`, `isolation_forest`, unchanged M6 `logistic_regression`) and `comparison_curves.json` checksum verified.
+- Random Forest (`rf_06`) selected strictly by validation AP: Val AP `0.876412`, Test AP `0.780262`, Precision `0.8298`, Recall `0.7500`, F1 `0.7879`, TN `42661`, FP `8`, FN `13`, TP `39`.
+- Limitations preserved: M6 test metrics were already known prior to M7 design (test split is not completely blind); two-day anonymized PCA dataset lacks customer/merchant semantics; scores across families are uncalibrated (and Isolation Forest scores are ranking signals, not probabilities); checksums verify local integrity rather than cryptographic authenticity; bundle publication uses exception-based backup/rollback (not crash-safe).
+
+### Key Concepts Practiced
+1. **Bagging vs. Boosting:** Random Forest reduces variance by averaging independent trees trained on bootstrap samples; XGBoost reduces bias sequentially by fitting shallow trees to gradient residuals using `scale_pos_weight` derived strictly from `y_train` and validation-only early stopping.
+2. **Supervised Classification vs. Unsupervised Anomaly Detection:** Isolation Forest isolates geometric outliers using path length on `X_train` without `Class`. Its negated `decision_function` scores are ranking signals, not fraud probabilities—generating strong ROC-AUC (`0.9396`) but much lower AP (`0.0533`) and higher false alerts (`273`) than supervised models.
+3. **Why Average Precision & Validation-Only Selection Matter:** Accuracy (`99.88%` for all-zero baseline) and trapezoidal PR-AUC (`0.5006` for constant all-zero scores) mislead severely on rare-event fraud data. Selecting models and thresholds strictly on validation AP prevents overfitting to test outcomes (noting M6 test metrics were already known prior to M7).
+4. **Operational Trade-Offs:** Comparing Random Forest (`39 TP / 8 FP`), XGBoost (`39 TP / 11 FP`), Logistic Regression (`33 TP / 2 FP`), and Isolation Forest (`26 TP / 273 FP`) highlights alert-fatigue vs. missed-fraud costs.
