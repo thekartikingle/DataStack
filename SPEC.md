@@ -2,7 +2,7 @@
 
 **Canonical Name:** DataStack
 **Product:** Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability
-**Status:** Milestones 1–7 Completed (**7/14 — 50%**). Milestone 7 (Comparative Machine Learning & Anomaly Detection) — **Completed** (final mentor approval; independent verification `170 passed, 2 skipped in 51.30s`, `0` failures, `pip check` passed; all 4 model checksums and `comparison_curves.json` checksum verified; existing M6 model unchanged). Prior completed commits: M1 (`4619631`), M2 (`b185254`), M3 (`293c3d3`), M4 (`c8456f8`), M5 (`0fc822d`), and M6 (`4d4c1d4`).
+**Status:** Milestones 1–8 Completed (**8/14 — 57.14%**; M8 Git publication pending). Milestone 8 (Explainability & Risk Policy) — **Completed** (mentor technical approval; independent verification `182 passed, 2 skipped in 63.34s`, `0` failures, `pip check` clean; M8 artifact verification passed; M6/M7 models and global SHAP artifact preserved unchanged). Prior completed commits: M1 (`4619631`), M2 (`b185254`), M3 (`293c3d3`), M4 (`c8456f8`), M5 (`0fc822d`), M6 (`4d4c1d4`), M7 (`ed1e7d1`).
 **Important Evidence Boundary:** Unless explicitly marked as verified in the local environment, system architecture, downstream tools, pipeline components, and the 14-milestone roadmap below represent **proposed design specifications**, not implemented code or measured results.
 
 ---
@@ -36,7 +36,7 @@ Target operational capabilities:
 - **No Customer/Account Claims on Initial Dataset:** The candidate dataset lacks customer IDs, merchant names, locations, devices, or account histories; avoid customer-level credit decisions, account-level risk claims, or Redis customer-velocity checks on the initial dataset.
 
 ### 1.4 Non-Negotiable Engineering Rules
-1. **Build only the current milestone** (Milestones 1–7 completed; M8+ features require explicit scope transition).
+1. **Build only the current milestone** (Milestones 1–8 completed; M9+ features require explicit scope transition).
 2. **Never invent data, labels, metrics, or results:** Do not fabricate financial transaction records (no PaySim/BAF synthetic data presented as historical fact). Every measured number must come from an actual repository script.
 3. **Chronological splitting:** Split datasets chronologically (respecting the two-day historical boundary).
 4. **Leakage prevention:** Fit preprocessing strictly on training data only.
@@ -132,7 +132,7 @@ Local inspection of `data/raw/creditcard.csv` (`2026-12-29`, verified by PowerSh
 | 5 | PostgreSQL storage and lineage | `postgres:16.6-alpine` (`127.0.0.1:5433`), `psycopg[binary]==3.3.11`, 2 applied & repeatable checksum-verified SQL migrations, strict `transactions` / `transaction_labels` / `kafka_ingestion_lineage` separation, DB-commit-before-Kafka-commit persistence consumer, offline label import, restart durability, 133 passed, 1 skipped in 20.42s | Completed (100 canonical tx, 100 labels, 200 lineage, 0 unlabeled) |
 | 6 | Fraud classification baseline | Chronological 70/15/15 splits, training-only `StandardScaler`, balanced `LogisticRegression` (`n_iter=37/1000`), validation max-F1 threshold `0.999993`, held-out test AP `0.7069` / ROC-AUC `0.9772`, checksum-verified artifact reload, exception-based backup/rollback, 156 passed, 2 skipped in 38.56s | Completed (`4d4c1d4`, mentor approved) |
 | 7 | Comparative ML and anomaly detection | Reused M6 `LogisticRegression` (unchanged), bounded `RandomForestClassifier` (6), `XGBClassifier` (6, CPU `xgboost==3.2.0`), label-free `IsolationForest` (4) on exact M6 split; validation AP selected `random_forest` (`rf_06`, Val AP `0.876412`, Test AP `0.780262`, P `0.8298`, R `0.7500`, F1 `0.7879`, CM `42661/8/13/39`); curves + 4 model checksums verified; `pip check` passed; `170 passed, 2 skipped in 51.30s` | Completed (mentor approved) |
-| 8 | Explainable predictions and risk policy | SHAP/feature contributions, calibrated/relative score, validated thresholds, provenance/policy versions | Planned |
+| 8 | Explainable predictions and risk policy | `shap==0.51.0` TreeExplainer (`tree_path_dependent`, `raw` / `predict_proba`), validation-only global summary (`n=500`, `seed=42`, `max_resid=1.228e-13`, unchanged), local validation explanation (`row=223619`, `resid=1.207e-13`), versioned 3-tier policy `m8-v1.0` (`L=0.059700642980824024`, `H=0.14545796133835204`, HIGH precision `81.03%`, combined recall `91.07%`, alerts `165/42722` `3.86/1000`, missed `5`), `pip check` clean, `182 passed, 2 skipped in 63.34s` | Completed (mentor approved; Git publication pending) |
 | 9 | MLflow, model lifecycle and drift | Versioned artifact, experiment tracking, controlled promotion/rollback, drift checks | Planned |
 | 10 | Secure FastAPI | Auth/RBAC, validated endpoints, read/approval boundaries, security/API integration tests | Planned |
 | 11 | Financial intelligence frontend | API-driven metrics/alerts, evidence, replay controls, accessibility, empty/loading/error states | Planned |

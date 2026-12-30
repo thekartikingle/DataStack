@@ -212,6 +212,40 @@
 - Random Forest (`rf_06`) selected strictly by validation AP: Val AP `0.876412`, Test AP `0.780262`, Precision `0.8298`, Recall `0.7500`, F1 `0.7879`, TN `42661`, FP `8`, FN `13`, TP `39`.
 - Limitations preserved: M6 test metrics were already known prior to M7 design (test split is not completely blind); two-day anonymized PCA dataset lacks customer/merchant semantics; scores across families are uncalibrated (and Isolation Forest scores are ranking signals, not probabilities); checksums verify local integrity rather than cryptographic authenticity; bundle publication uses exception-based backup/rollback (not crash-safe).
 
+---
+
+## Milestone 8 — Explainability & Risk Policy
+
+**Date:** 30 December 2026
+**Status:** Completed (mentor technical approval; independent verification: `182 passed, 2 skipped in 63.34s`, `0` failures, `pip check` clean; project completion **8/14 — 57.14%**; Git publication pending)
+
+### Exact Versions
+- Newly approved direct dependency: `shap==0.51.0` (`MIT`), transitive: `numba==0.68.1` (`BSD-2-Clause`), `llvmlite==0.50.0` (`BSD-2-Clause`), `slicer==0.0.8` (`MIT`), `tqdm==4.70.2` (`MPL-2.0 AND MIT`). Zero upgrades to existing packages.
+
+### Actual Verification Evidence (`2026-12-30`)
+- **Verified Model Reused (Unchanged):** `artifacts/m7/random_forest.joblib` (`48ad00ab5b8fd2a1c5b5c4749c257ded46cea5db0d01eacae6e8ad2cb7bb8225`); `Class=1` confirmed dynamically via `model.classes_` (`index=1`).
+- **Local TreeSHAP (`source_row_id=223619`, validation split, `tree_path_dependent`, `model_output="raw"`):**
+  - Model score: `0.9264142310591734`, Base value: `0.4999999999999454` (near `0.50` because `class_weight="balanced_subsample"` balances weighted root nodes), Sum SHAP: `0.4264142310593487`, Residual: `1.2068124277675452e-13` (`<= 1e-6`, `additivity_verified=True`).
+  - Top 5 signed contributions: `V14 (+0.11590)`, `V12 (+0.08175)`, `V10 (+0.07956)`, `V17 (+0.06750)`, `V11 (+0.05375)`.
+- **Global TreeSHAP (`validation n=500`, `seed=42`, without replacement, `19.84s` computation, `max_resid=1.228e-13`):**
+  - Top 5 mean `|SHAP|`: `V12 (0.07330)`, `V14 (0.06106)`, `V4 (0.05728)`, `V11 (0.05621)`, `V10 (0.04093)`.
+- **Validation-Only Three-Tier Risk Policy (`m8-v1.0`, schema `1.0`, `O(U log U)` search without splitting ties):**
+  - `L=0.059700642980824024`, `H=0.14545796133835204`
+  - `LOW`: `42557` (`5` fraud, `42552` legit); `MEDIUM`: `107` (`4` fraud, `103` legit); `HIGH`: `58` (`47` fraud, `11` legit).
+  - High precision: `0.810345` (`>= 0.80`, met); Combined alerts: `165 / 42722` (`0.003862`, `3.86 / 1000`, `<= 213` budget, met); Combined recall: `0.910714` (`51/56`).
+- **Artifacts (`artifacts/m8/`):** `risk_policy.json` (`f631eee6dc8624442b42452a3cbb09837d4749d241ea49847d4fc476993676d9`), `global_shap_importance.json` (`d217e536594b64a0952a49f792bf521fb5a588737d0f1fb42aceafbcad26e0c7`, preserved unchanged), `m8_manifest.json`.
+- **Final M8 Reliability Corrections (`2026-12-30`):** Extended `select_validation_risk_thresholds` to support valid empty-`MEDIUM` boundaries (`math.nextafter(H, -inf)`) and corrected complexity to `O(N log N)` overall; added `_verify_retained_m8_artifact` so partial publication verifies retained files against existing manifest checksums, symlinks, and model/dataset identities; strengthened `validate_policy_document` (supported family/versions/score type, UTC timestamp, strict integer `explained_class`, strict boolean flags, reconciled tier counts and derived metrics, cross-checked identities); enforced `MAX_GLOBAL_SAMPLE_SIZE = 500` and rejected complex-valued feature inputs.
+- **M8 Verification Closure:** Mentor technical approval granted (**8/14 milestones completed — 57.14%**; Git publication pending). Independent verification passed: `182 passed, 2 skipped in 63.34s` (`0` failures; both skips are existing Windows directory symlink limitations: `tests/test_ml_baseline.py:346`, `tests/test_replay.py:394`); `pip check: No broken requirements found.`; M8 artifact verification passed; M6/M7 models and global SHAP artifact preserved unchanged without retraining.
+- **Limitations Preserved:** Advisory recommendations only; uncalibrated model scores; validation-derived policy performance; SHAP explanations are not causal evidence; trusted local artifact metadata (checksums verify integrity, not cryptographic authenticity); bundle publication is not crash-safe.
+
+### Key Concepts, Industry Applications & Interview Takeaways
+1. **Explainable AI, Shapley Values & TreeSHAP:** Shapley values attribute a prediction fairly across features using cooperative game theory marginal contributions. TreeSHAP computes exact values in polynomial time over tree paths (`tree_path_dependent`, `raw` output = `predict_proba` for RF).
+2. **Local vs. Global Explainability & Additivity:** Local SHAP explains a single transaction (`base + sum(SHAP) == score`, residual `~1.2e-13`), whereas global `mean(|SHAP|)` ranks average attribution magnitude across a sample — distinct from impurity-based (Gini) importance, which biases toward high-cardinality features.
+3. **Score vs. Calibrated Probability:** `class_weight="balanced_subsample"` shifts the RF base rate to `~0.50`, so raw `predict_proba` scores are uncalibrated ranking signals, not true real-world fraud probabilities (hence why `H=0.1455` achieves `81%` precision on validation!).
+4. **Risk Policy vs. Model Prediction & Operational Constraints:** ML predicts a continuous score; the versioned risk policy translates that score into advisory tiers (`LOW`/`MEDIUM`/`HIGH`) under explicit business constraints (precision floor vs. alert-rate budget to control analyst alert fatigue).
+5. **Policy Versioning, Model Governance & Human-in-the-Loop:** Binding `policy_version` to `model_sha256`, failing closed on schema/checksum mismatches, rejecting duplicate JSON keys, and routing `MEDIUM`/`HIGH` tiers to analysts (`MANUAL_REVIEW` / `PRIORITY_ESCALATION`) enable auditable human-in-the-loop investigations without automated blocking.
+6. **Industry / Interview Framing:** Distinguish model behavior attribution from causal proof (especially on anonymized PCA `V1`–`V28`), explain why equal-score tie splitting cheats alert budgets, and articulate how changing `L`/`H` trades false positives (alert fatigue) against missed fraud (`LOW` false negatives).
+
 ### Key Concepts Practiced
 1. **Bagging vs. Boosting:** Random Forest reduces variance by averaging independent trees trained on bootstrap samples; XGBoost reduces bias sequentially by fitting shallow trees to gradient residuals using `scale_pos_weight` derived strictly from `y_train` and validation-only early stopping.
 2. **Supervised Classification vs. Unsupervised Anomaly Detection:** Isolation Forest isolates geometric outliers using path length on `X_train` without `Class`. Its negated `decision_function` scores are ranking signals, not fraud probabilities—generating strong ROC-AUC (`0.9396`) but much lower AP (`0.0533`) and higher false alerts (`273`) than supervised models.

@@ -15,7 +15,12 @@ This file records third-party software packages actually installed in the local 
 | `pandas` | `2.3.3` | Runtime (M6 tabular data loading) | `BSD-3-Clause` |
 | `numpy` | `2.4.6` | Runtime (M6 numerical arrays) | `BSD-3-Clause` |
 | `xgboost` | `3.2.0` | Runtime (M7 CPU gradient-boosted trees) | `Apache-2.0` |
-| `scipy` | `1.17.1` | Runtime transitive (`scikit-learn`, `xgboost`) | `BSD-3-Clause` |
+| `shap` | `0.51.0` | Runtime (M8 TreeSHAP explainability) | `MIT` |
+| `numba` | `0.68.1` | Runtime transitive (`shap`) | `BSD-2-Clause` |
+| `llvmlite` | `0.50.0` | Runtime transitive (`numba`/`shap`) | `BSD-2-Clause` |
+| `slicer` | `0.0.8` | Runtime transitive (`shap`) | `MIT` |
+| `tqdm` | `4.70.2` | Runtime transitive (`shap`) | `MPL-2.0 AND MIT` |
+| `scipy` | `1.17.1` | Runtime transitive (`scikit-learn`, `xgboost`, `shap`) | `BSD-3-Clause` |
 | `joblib` | `1.6.0` | Runtime transitive (`scikit-learn` artifact serialization) | `BSD-3-Clause` |
 | `narwhals` | `2.31.0` | Runtime transitive | `MIT` |
 | `threadpoolctl` | `3.8.0` | Runtime transitive (`scikit-learn`) | `BSD-3-Clause` |

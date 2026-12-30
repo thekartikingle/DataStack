@@ -2,8 +2,8 @@
 
 **Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability**
 
-> **Status:** Milestones 1–7 Completed (**7/14 — 50%**). M1 (`4619631`), M2 (`b185254`), M3 (`293c3d3`), M4 (`c8456f8`), M5 (`0fc822d`), M6 (`4d4c1d4`), and **Milestone 7 (Comparative ML & Anomaly Detection; final mentor approval, independent verification `170 passed, 2 skipped in 51.30s`, `0` failures, `pip check` passed)** completed.
-> **Scope Notice:** Milestones 1–7 (governance, manifest CLI, contracts, quarantine, quality audit, replay, KRaft Kafka, PostgreSQL 16 persistence, migrations, lineage, offline label import, M6 baseline classifier, and M7 comparative ML + anomaly detection) are implemented. SHAP/explainability, MLflow, FastAPI, and frontend are not implemented yet.
+> **Status:** Milestones 1–8 Completed (**8/14 — 57.14%**; M1–M7 commits `4619631`..`ed1e7d1`, **M8 mentor approved, Git publication pending**; independent verification `182 passed, 2 skipped in 63.34s`, `0` failures, `pip check` clean).
+> **Scope Notice:** Milestones 1–8 (governance, manifest CLI, contracts, quarantine, quality audit, replay, KRaft Kafka, PostgreSQL 16 persistence, migrations, lineage, offline label import, M6 baseline, M7 comparative ML, and M8 TreeSHAP + 3-tier risk policy) are implemented. MLflow, FastAPI, Kafka inference, and frontend are not implemented yet.
 
 ---
 
@@ -46,7 +46,7 @@ See [SPEC.md](SPEC.md) and [ROADMAP.md](ROADMAP.md) for full details.
 |---|---|
 | OS / Shell | Windows PowerShell |
 | Python | 3.11.0 (`.venv`) |
-| Test Runner | `pytest 9.2.0` (`170 passed, 2 skipped in 51.30s` independent verification, `0` failures, including real Kafka + PostgreSQL integration tests; 2 Windows directory symlink skips) |
+| Test Runner | `pytest 9.2.0` (`182 passed, 2 skipped in 63.34s` independent verification, `0` failures, including real Kafka + PostgreSQL integration tests; 2 Windows directory symlink skips) |
 | Approved M4/M5 Versions | `confluent-kafka==2.16.2` (`Apache-2.0`), `psycopg[binary]==3.3.11` (`LGPL-3.0-only`), `apache/kafka:3.9.0`, `postgres:16.6-alpine` (bound to `127.0.0.1:5433` to avoid host port `5432` conflict) |
 | M5 Live Persistence & Restart | `100` canonical transactions, `100` separate ground-truth labels (`0` unlabeled), `200` lineage observations across 2 replay runs (`replay-aadacf8fcc274512bf1b1c3ddeb43059`, `replay-d64ac0ef1041418e9d56b04f5bf12afe`); persisted intact after `docker compose restart postgres` |
 | M4 Live Kafka E2E (`datastack.transactions.v1`) | Run `replay-ec7e462d57f94fa1a4d655d6059b9b1f`; `100` attempted/acknowledged, `0` failed, `100` unique validated events, `0` duplicates/invalid/commit errors, `100` stale skipped, partitions `{"0": 31, "1": 31, "2": 38}`, order-independent reconciliation `True` |
@@ -191,7 +191,29 @@ docker compose up -d postgres
 
 ---
 
-## Repository Structure (Milestone 7)
+### Milestone 8 (Completed — Explainability & Risk Policy)
+- **Approved New Dependency:** `shap==0.51.0` (`MIT`; transitive: `numba==0.68.1` `BSD-2-Clause`, `llvmlite==0.50.0` `BSD-2-Clause`, `slicer==0.0.8` `MIT`, `tqdm==4.70.2` `MPL-2.0 AND MIT`). Zero upgrades to existing packages (`pip check`: `No broken requirements found.`).
+- **Modules (`datastack/explainability.py`, `datastack/risk_policy.py`, `datastack/ml_risk.py`):** Reuses verified M7 Random Forest (`48ad00ab5b8fd2a1c5b5c4749c257ded46cea5db0d01eacae6e8ad2cb7bb8225`, preserved unchanged) confirming `Class=1` via `model.classes_`. M6/M7 models preserved without retraining.
+- **Final Reliability Safeguards:** `O(N log N)` threshold optimizer supporting empty-`MEDIUM` boundaries (`math.nextafter(H, -inf)`) with exact `Fraction` arithmetic and no tie splitting; partial-publication verification of retained artifacts against `m8_manifest.json` (checksum, symlinks/reparse points, and model/dataset identity); strict policy validation (supported versions/family/score type, UTC timestamp, strict integer `explained_class`, strict boolean flags, reconciled tier counts and derived metrics, cross-checked identities); `MAX_GLOBAL_SAMPLE_SIZE = 500` and complex-dtype rejection.
+- **TreeSHAP (`feature_perturbation="tree_path_dependent"`, `model_output="raw"` -> uncalibrated `predict_proba` space):**
+  - Local validation example (`source_row_id=223619`): score `0.926414`, base `0.500000`, residual `1.207e-13` (`additivity_verified=True`), top 5: `V14 (+0.11590)`, `V12 (+0.08175)`, `V10 (+0.07956)`, `V17 (+0.06750)`, `V11 (+0.05375)`.
+  - Global validation sample (`n=500`, `seed=42`, without replacement, `19.84s`, `max_resid=1.228e-13`, SHA-256 `d217e536594b64a0952a49f792bf521fb5a588737d0f1fb42aceafbcad26e0c7`, preserved unchanged): top 5 mean `|SHAP|`: `V12 (0.07330)`, `V14 (0.06106)`, `V4 (0.05728)`, `V11 (0.05621)`, `V10 (0.04093)`.
+- **Versioned Three-Tier Risk Policy (`artifacts/m8/risk_policy.json`, `f631eee6dc8624442b42452a3cbb09837d4749d241ea49847d4fc476993676d9`, `m8-v1.0`, validation-only):**
+  - Targets: `HIGH` precision `>= 0.80` (achieved **`81.03%`**), combined alert rate `<= 0.005` / `<= 213` alerts (achieved **`165 / 42722`**, **`3.86 per 1000`**). Both operational targets achieved.
+  - Thresholds: `L=0.059700642980824024`, `H=0.14545796133835204` (`LOW`: `42557` / `5` missed fraud; `MEDIUM`: `107` / `4` fraud; `HIGH`: `58` / `47` fraud; combined recall **`91.07%`**).
+- **Limitations:** Advisory recommendations only (`ALLOW_RECOMMENDATION`, `MANUAL_REVIEW`, `PRIORITY_ESCALATION`); uncalibrated model scores; validation-derived policy performance (separate from M7 binary threshold); SHAP explanations are not causal evidence; checksums rely on trusted local artifact metadata; bundle publication is not crash-safe.
+
+```powershell
+.\.venv\Scripts\python.exe -m datastack.ml_risk build-all
+.\.venv\Scripts\python.exe -m datastack.ml_risk show-policy
+.\.venv\Scripts\python.exe -m datastack.ml_risk explain-one
+.\.venv\Scripts\python.exe -m datastack.ml_risk assess-risk
+.\.venv\Scripts\python.exe -m datastack.ml_risk verify-artifacts
+```
+
+---
+
+## Repository Structure (Milestone 8)
 
 ```text
 DataStack/
@@ -200,6 +222,7 @@ DataStack/
 │   ├── audit.py              # Streaming quality audit & CLI (M2)
 │   ├── contracts.py          # Versioned contracts, identity & quarantine (M2)
 │   ├── db.py                 # PostgreSQL config, migrations, repository & CLI (M5)
+│   ├── explainability.py     # TreeSHAP local/global explainability (M8)
 │   ├── kafka_config.py       # Kafka config, topic init & readiness CLI (M4)
 │   ├── kafka_consumer.py     # Fail-fast verification consumer & reconciliation (M4)
 │   ├── kafka_persistence.py  # Atomic Kafka-to-PostgreSQL persistence consumer (M5)
@@ -210,7 +233,9 @@ DataStack/
 │   ├── ml_compare.py         # Comparative ML training, evaluation & CLI (M7)
 │   ├── ml_data.py            # Dataset validation, feature contract & 70/15/15 split (M6)
 │   ├── ml_models.py          # M7 model configs, builders & score evaluation
-│   └── replay.py             # Streaming historical replay engine & CLI (M3)
+│   ├── ml_risk.py            # M8 CLI & artifact bundle manager
+│   ├── replay.py             # Streaming historical replay engine & CLI (M3)
+│   └── risk_policy.py        # Three-tier risk policy & validation-only selector (M8)
 ├── migrations/
 │   ├── 001_initial_schema.sql
 │   └── 002_lineage_dataset_integrity.sql
@@ -218,6 +243,7 @@ DataStack/
 │   ├── test_audit.py
 │   ├── test_contracts.py
 │   ├── test_db_and_persistence.py
+│   ├── test_explainability_and_policy.py
 │   ├── test_kafka.py
 │   ├── test_kafka_integration.py
 │   ├── test_manifest.py
