@@ -21,7 +21,10 @@ DataStack is a local-first portfolio and research engineering system for histori
 
 ### 3. Secrets & Credentials
 - Never commit `.env` files, API tokens, Kaggle credentials (`kaggle.json`), private keys, certificates, or database passwords.
-- Use environment variables or local secret storage ignored by Git.
+- PostgreSQL credentials are read exclusively from environment variables (`.env.example` committed as template; local `.env` ignored by `.gitignore`) and redacted from `DatabaseConfig.__repr__` and connection error messages.
+- Database host port is bound strictly to loopback (`127.0.0.1:5433`).
+- All SQL queries in `datastack/db.py` use parameterized execution (`%s` placeholders) and strict identifier validation for isolated schemas; `sanitize_db_error` strips credentials and omits raw `DETAIL:` lines containing bound row values.
+- **Local Development Limitation:** Docker's initial `POSTGRES_USER` holds elevated initialization-user (superuser) privileges in the local development container; scoped least-privilege runtime/read-only DB roles should be added before any shared or production-like deployment.
 - Never print secrets in logs, exception tracebacks, or manifest outputs.
 
 ### 4. Future Milestone Controls (Proposed M4–M13)

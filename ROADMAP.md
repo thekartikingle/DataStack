@@ -1,14 +1,14 @@
 # DataStack Roadmap
 
-This roadmap tracks the proposed 14-milestone delivery plan from [SPEC.md](SPEC.md). Milestones 1 (`4619631`), 2 (`b185254`), and 3 (`293c3d3`) are completed; Milestone 4 is in progress; Milestones 5–14 remain proposed design targets until verified with implemented code and test evidence.
+This roadmap tracks the proposed 14-milestone delivery plan from [SPEC.md](SPEC.md). Milestones 1 (`4619631`), 2 (`b185254`), 3 (`293c3d3`), 4 (`c8456f8`), and 5 are completed; Milestones 6–14 remain proposed design targets until verified with implemented code and test evidence.
 
 | # | Milestone | Minimum Acceptance / Evidence | Status |
 |---:|---|---|---|
 | 1 | Repository foundation and dataset licensing | Confirm license/provenance and exact source, environment prerequisites, no secrets/data in Git, governance docs, standard-library manifest CLI, reproducible tests | Completed (`4619631`; 38 passed in 0.51s independent verification; SHA-256 `76274b69...`; ODbL 1.0 & DbCL 1.0 reviewed) |
 | 2 | Data contracts and data reliability | Schema/validation on genuine records, explicit invalid inputs, deterministic identity (`event_id`), quarantine, streaming quality audit CLI, regression tests | Completed (`b185254`; 83 passed in 0.92s independent verification; 284807 valid, 0 rejected) |
 | 3 | Historical replay | Preserve source values/order/`Time`, bounded adjustable/unpaced replay, unique `replay_run_id`, monotonic scheduling, atomic JSONL output, verified counts | Completed (`293c3d3`; 108 passed, 1 skipped) |
-| 4 | Kafka streaming / durable processing | Single-node KRaft Compose (`apache/kafka:3.9.0`, `CONTROLLER://kafka:9093`), `confluent-kafka==2.16.2`, explicit topic init, idempotent producer, fail-fast manual-commit consumer, order-independent reconciliation, live 100-event E2E + 120 passed tests | In Progress (pending mentor approval & Git commit) |
-| 5 | PostgreSQL storage and lineage | Migrations, constraints, traceable source/run, idempotence, recovery reconciliation, scoped DB permissions | Planned |
+| 4 | Kafka streaming / durable processing | Single-node KRaft Compose (`apache/kafka:3.9.0`, `CONTROLLER://kafka:9093`), `confluent-kafka==2.16.2`, explicit topic init, idempotent producer, fail-fast manual-commit consumer, order-independent reconciliation, live 100-event E2E + 120 passed tests | Completed (`c8456f8`) |
+| 5 | PostgreSQL storage and lineage | `postgres:16.6-alpine` (`127.0.0.1:5433`), `psycopg[binary]==3.3.11`, 2 applied & repeatable SQL migrations, canonical `transactions` / separate `transaction_labels` / `kafka_ingestion_lineage`, DB-before-Kafka commit order, offline label import, restart durability | Completed (`133 passed, 1 skipped in 20.42s`; 100 tx, 100 labels, 200 lineage, 0 unlabeled) |
 | 6 | Fraud classification baseline | Chronological splits, training-only preprocessing, class weighting, Logistic Regression, held-out confusion matrix/PR metrics | Planned |
 | 7 | Comparative ML and anomaly detection | Random Forest/XGBoost and optional Isolation Forest compared on same split; validation-driven selection | Planned |
 | 8 | Explainable predictions and risk policy | SHAP/feature contributions, calibrated or relative score, validated thresholds, provenance/model/policy versions | Planned |

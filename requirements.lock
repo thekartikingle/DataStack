@@ -1,5 +1,9 @@
-# Runtime dependency lock file for DataStack (Milestone 4)
+# Runtime dependency lock file for DataStack (Milestone 5)
 # Python: 3.11.0 (Windows x64)
-# Verified installed version in .venv:
+# Verified installed versions in .venv:
 
 confluent-kafka==2.16.2
+psycopg==3.3.11
+psycopg-binary==3.3.11
+typing_extensions==4.16.0
+tzdata==2026.6

@@ -86,7 +86,7 @@
 ## Milestone 4 — Apache Kafka Integration
 
 **Date:** 29 December 2026
-**Status:** In Progress (live Kafka broker E2E and full pytest suite verified; pending mentor approval and Git commit/push)
+**Status:** Completed (verified commit `c8456f8`)
 
 ### Exact Versions
 - `confluent-kafka==2.16.2` (`Apache-2.0`) — pinned in `pyproject.toml`, `requirements.lock`, `requirements-dev.lock`.
@@ -110,5 +110,39 @@
 4. **Exact Identity Reconciliation:** Compared full acknowledged and consumed `event_id` collections order-independently instead of relying only on counts or first/last IDs.
 5. **Bounded Exceptional Cleanup:** Always called bounded `flush()` in `finally:` and attached partial `PublishSummary` to `KafkaDeliveryError` on interrupts, replay failures, and queue exhaustion.
 
-### Remaining Open Items Before Closing M4
-- Mentor review of M4 diffs/evidence, final Git staging, commit, and push.
+### M4 Verification Closure
+- Final Git staging, commit `c8456f8`, and push completed.
+
+---
+
+## Milestone 5 — PostgreSQL Persistence & Data Lineage
+
+**Date:** 30 December 2026
+**Status:** Completed (independent verification: `133 passed, 1 skipped in 20.42s`; `2` applied & repeatable migrations, `100` canonical transactions, `100` ground-truth labels, `200` lineage observations, `0` unlabeled transactions)
+
+### Exact Versions
+- `postgres:16.6-alpine` (`PostgreSQL License`), bound to `127.0.0.1:5433:5432` (host port `5432` was occupied by an unrelated local process PID `8320`).
+- `psycopg==3.3.11`, `psycopg-binary==3.3.11` (`LGPL-3.0-only`), `typing_extensions==4.16.0` (`PSF-2.0`), `tzdata==2026.6` (`Apache-2.0`).
+
+### Actual Verification Evidence (`2026-12-30`)
+- **Initial Migrations (run twice):** #1 applied `['001_initial_schema']`; #2 skipped `['001_initial_schema']` (checksum verified, repeatable).
+- **Live 100-Event Persistence & Redelivery:**
+  - Run 1 (`replay-aadacf8fcc274512bf1b1c3ddeb43059`): `100` inserted canonical transactions, `100` lineage observations, `300` stale skipped, `400` confirmed commits, full identity reconciliation `true`.
+  - Offline ground-truth label import (`max_rows=100`): `100` inserted, `0` unmatched.
+  - Run 2 (`replay-d64ac0ef1041418e9d56b04f5bf12afe`): `0` inserted canonical transactions, `100` existing identical, `100` new lineage observations (`200` total lineage observations, `100` canonical transactions, `100` labels, `0` unlabeled).
+- **Non-Destructive Restart Durability:** After `docker compose restart postgres`, `datastack.db reconcile` confirmed `100` canonical transactions, `100` labels, `200` lineage observations, `2` replay runs, `1` dataset, `['001_initial_schema']`.
+- **Final M5 Mentor Corrections (`2026-12-30`):**
+  - Migrations (run twice): #1 applied `['002_lineage_dataset_integrity']`, skipped `['001_initial_schema']`; #2 skipped both (`001_initial_schema.sql` checksum unchanged).
+  - Enforced `IDLE` PostgreSQL connection before top-level transactions, restricted `filter_run_id` to isolated verification groups, added `ConflictingLineageError` on existing Kafka coordinate mismatches, added composite FKs in migration `002` binding `dataset_sha256` across `replay_runs`/`transactions`/`kafka_ingestion_lineage`, fixed rolled-back label import accounting (`attempted_inserts` vs committed `inserted_labels`), detected missing applied migrations, single-read SQL checksum verification, sanitized DB error messages, and moved `subscribe()` inside `try/finally`.
+  - Complete Test Suite: `.\.venv\Scripts\python.exe -m pytest -q` -> `133 passed, 1 skipped in 18.02s` (includes real separate-connection DB visibility test before Kafka offset commit, real label rollback accounting, lineage/replay-run conflict checks, and live Kafka+PostgreSQL E2E).
+- **Local Development Privilege Limitation:** Docker's initial `POSTGRES_USER` holds superuser/initialization privileges; least-privilege runtime DB roles are deferred to a hardening milestone.
+
+### Key Concepts Practiced
+1. **At-Least-Once + Idempotent Storage:** Commit PostgreSQL before committing Kafka offsets synchronously; handle crash/redelivery duplicates via `UNIQUE (topic, partition_id, kafka_offset, consumer_group)`.
+2. **Conflict Rejection Over Silent Overwrites:** Existing `event_id` rows are strictly compared against incoming payloads (`ConflictingPayloadError`).
+3. **Referential Label Separation:** Composite FK `(event_id, dataset_sha256, source_row_id)` links `transaction_labels` to `transactions` without exposing `Class` in inference tables.
+4. **Migration Integrity:** Recording SHA-256 checksums per SQL migration catches post-apply tampering immediately.
+
+### M5 Verification Closure
+- Independent verification passed: `133 passed, 1 skipped in 20.42s`; `2` applied and repeatable migrations (`001_initial_schema`, `002_lineage_dataset_integrity`); `100` canonical transactions, `100` ground-truth labels, `200` lineage observations, `0` unlabeled transactions.
+- Infrastructure limitations preserved (local single-node Kafka `RF=1`, single-node PostgreSQL on `127.0.0.1:5433`, initialization `POSTGRES_USER` privileges, at-least-once delivery with idempotent storage).

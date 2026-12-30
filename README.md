@@ -2,8 +2,8 @@
 
 **Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability**
 
-> **Status:** Milestone 4 (Apache Kafka Integration) — In Progress (live local Kafka broker E2E and full pytest suite verified; pending mentor approval and Git commit/push). Milestones 1 (`4619631`), 2 (`b185254`), and 3 (`293c3d3`) are completed.
-> **Scope Notice:** Milestones 1–4 (governance, dataset manifest CLI, typed data contracts, quarantine, quality audit CLI, historical replay CLI, single-node KRaft Kafka Compose config, and `confluent-kafka` producer/consumer/topic CLIs) are implemented. PostgreSQL, ML training, API, and frontend are not implemented yet.
+> **Status:** Milestones 1–5 Completed. M1 (`4619631`), M2 (`b185254`), M3 (`293c3d3`), M4 (`c8456f8`), and M5 (PostgreSQL Persistence & Data Lineage; independent verification `133 passed, 1 skipped in 20.42s`) are completed.
+> **Scope Notice:** Milestones 1–5 (governance, manifest CLI, contracts, quarantine, quality audit, replay, KRaft Kafka, PostgreSQL 16 persistence, migrations, lineage, and offline label import) are implemented. ML training, FastAPI, and frontend are not implemented yet.
 
 ---
 
@@ -46,8 +46,9 @@ See [SPEC.md](SPEC.md) and [ROADMAP.md](ROADMAP.md) for full details.
 |---|---|
 | OS / Shell | Windows PowerShell |
 | Python | 3.11.0 (`.venv`) |
-| Test Runner | `pytest 9.2.0` (`120 passed, 1 skipped in 5.99s` including live Kafka integration test) |
-| Approved M4 Versions | `confluent-kafka==2.16.2` (`Apache-2.0`), `apache/kafka:3.9.0` (`Apache-2.0`), Docker CLI `29.10.2`, Docker Compose `v5.8.1` |
+| Test Runner | `pytest 9.2.0` (`133 passed, 1 skipped in 20.42s` independent verification including real Kafka + PostgreSQL integration tests) |
+| Approved M4/M5 Versions | `confluent-kafka==2.16.2` (`Apache-2.0`), `psycopg[binary]==3.3.11` (`LGPL-3.0-only`), `apache/kafka:3.9.0`, `postgres:16.6-alpine` (bound to `127.0.0.1:5433` to avoid host port `5432` conflict) |
+| M5 Live Persistence & Restart | `100` canonical transactions, `100` separate ground-truth labels (`0` unlabeled), `200` lineage observations across 2 replay runs (`replay-aadacf8fcc274512bf1b1c3ddeb43059`, `replay-d64ac0ef1041418e9d56b04f5bf12afe`); persisted intact after `docker compose restart postgres` |
 | M4 Live Kafka E2E (`datastack.transactions.v1`) | Run `replay-ec7e462d57f94fa1a4d655d6059b9b1f`; `100` attempted/acknowledged, `0` failed, `100` unique validated events, `0` duplicates/invalid/commit errors, `100` stale skipped, partitions `{"0": 31, "1": 31, "2": 38}`, order-independent reconciliation `True` |
 | Git Branch / Remote | `main` -> `https://github.com/thekartikingle/DataStack.git` |
 | Original Code License | `Apache-2.0` |
@@ -129,32 +130,57 @@ docker compose up -d kafka
 
 ---
 
-## Repository Structure (Milestone 3)
+### Milestone 5 (Completed — PostgreSQL Persistence & Data Lineage)
+- **Infrastructure (`docker-compose.yml`, `.env.example`):** Added `postgres:16.6-alpine` bound strictly to loopback `127.0.0.1:${POSTGRES_PORT:-5433}:5432` (preserving existing host process on `5432` and existing `datastack-kafka` container/volume), named volume `postgres_data`, `pg_isready` health check, and env-only credentials (local `.env` gitignored).
+- **Schema & Migrations (`migrations/001_initial_schema.sql`, `migrations/002_lineage_dataset_integrity.sql`, `datastack/db.py`):** Normalized tables (`schema_migrations`, `datasets`, `replay_runs`, `transactions`, `transaction_labels`, `kafka_ingestion_lineage`) with composite FKs ensuring label-to-transaction and lineage-to-run/event dataset consistency, strict finiteness/`>= 0` CHECK constraints, no `class` column on `transactions`, UTC `TIMESTAMPTZ` columns, and single-read SHA-256 checksum-verified migrations detecting both modified and missing applied scripts.
+- **Kafka Persistence Consumer (`datastack/kafka_persistence.py`):** Dedicated group `datastack-pg-persist-v1`. Rejects filtered consumption (`--filter-run-id`) on normal persistence groups, enforces `IDLE` PostgreSQL connection state (preventing accidental savepoint nesting), persists canonical transaction + lineage atomically before synchronous Kafka offset commit, verifies commit errors, detects lineage conflicts (`event_id`, `dataset_sha256`, `replay_run_id`, UTC timestamp), and cleans up consumer resources even if `subscribe()` fails.
+- **Offline Label Import (`datastack/label_import.py`):** Imports binary `Class` directly from the checksum-verified source CSV into `transaction_labels`, explicitly skips/counts unmatched rows, and rolls back the entire transaction on conflict (`inserted_labels=0`, `attempted_inserts` reported accurately). Never publishes labels to Kafka.
+
+### Running Milestone 5 CLIs
+
+```powershell
+Copy-Item .env.example .env  # set a strong local POSTGRES_PASSWORD
+docker compose up -d postgres
+.\.venv\Scripts\python.exe -m datastack.db status
+.\.venv\Scripts\python.exe -m datastack.db migrate
+.\.venv\Scripts\python.exe -m datastack.kafka_persistence --max-events 100 --filter-run-id <replay_run_id>
+.\.venv\Scripts\python.exe -m datastack.label_import --max-rows 100
+.\.venv\Scripts\python.exe -m datastack.db reconcile --replay-run-id <replay_run_id>
+```
+
+---
+
+## Repository Structure (Milestone 5)
 
 ```text
 DataStack/
 ├── datastack/
 │   ├── __init__.py
-│   ├── audit.py             # Streaming quality audit & CLI (M2)
-│   ├── contracts.py         # Versioned contracts, identity & quarantine (M2)
-│   ├── manifest.py          # Standard-library dataset manifest builder & CLI (M1)
-│   └── replay.py            # Streaming historical replay engine & CLI (M3)
+│   ├── audit.py              # Streaming quality audit & CLI (M2)
+│   ├── contracts.py          # Versioned contracts, identity & quarantine (M2)
+│   ├── db.py                 # PostgreSQL config, migrations, repository & CLI (M5)
+│   ├── kafka_config.py       # Kafka config, topic init & readiness CLI (M4)
+│   ├── kafka_consumer.py     # Fail-fast verification consumer & reconciliation (M4)
+│   ├── kafka_persistence.py  # Atomic Kafka-to-PostgreSQL persistence consumer (M5)
+│   ├── kafka_producer.py     # Idempotent replay producer & callback accounting (M4)
+│   ├── label_import.py       # Offline ground-truth label import CLI (M5)
+│   ├── manifest.py           # Dataset manifest builder & CLI (M1)
+│   └── replay.py             # Streaming historical replay engine & CLI (M3)
+├── migrations/
+│   └── 001_initial_schema.sql
 ├── tests/
-│   ├── test_audit.py        # Quality audit, reconciliation & CLI tests (M2)
-│   ├── test_contracts.py    # Contract, identity & quarantine tests (M2)
-│   ├── test_manifest.py     # Manifest & safety regression tests (M1)
-│   └── test_replay.py       # Replay scheduling, identity & safety tests (M3)
-├── .gitignore               # Excludes data, artifacts, secrets, venvs, caches, outputs
-├── DATA_LICENSES.md         # Dataset provenance, licensing review & policy
-├── LEARNING_LOG.md          # Engineering & learning checkpoints
-├── LICENSE                  # Apache-2.0 original code license
-├── pyproject.toml           # Package metadata & pytest configuration
-├── README.md
-├── requirements-dev.lock    # Pinned dev dependencies from .venv
-├── ROADMAP.md               # Proposed 14-milestone roadmap
-├── SECURITY.md              # Security boundaries & policy
-├── SPEC.md                  # Full technical specification
-└── THIRD_PARTY_NOTICES.md   # Installed package & license inventory
+│   ├── test_audit.py
+│   ├── test_contracts.py
+│   ├── test_db_and_persistence.py
+│   ├── test_kafka.py
+│   ├── test_kafka_integration.py
+│   ├── test_manifest.py
+│   ├── test_pg_kafka_integration.py
+│   └── test_replay.py
+├── .env.example              # Safe env var template (.env is gitignored)
+├── docker-compose.yml        # Local Kafka (9092) + PostgreSQL 16 (5433)
+├── requirements.lock         # Pinned runtime dependencies
+└── requirements-dev.lock     # Pinned full environment dependencies
 ```
 
 ---
