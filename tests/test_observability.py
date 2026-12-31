@@ -213,13 +213,24 @@ def test_postgres_probe_failure_redacts_password_and_cli_snapshots(tmp_path: Pat
     assert 'datastack_postgres_canonical_table_rows{table="transactions"} 100.0' in rendered
 
 
-def test_recovery_verification_and_monitoring_configs():
+def test_recovery_verification_and_monitoring_configs(monkeypatch, tmp_path):
     invalid_res = verify_invalid_transaction_rejection()
     assert invalid_res["synthetic_negative_fixture"] is True
     assert invalid_res["rejected"] is True
 
-    # Requires --confirm-disruptive for full-disruptive mode
-    assert recovery_main(["full-disruptive"]) == 2
+    # Requires --confirm-disruptive before loading DB config or touching services
+    import os
+
+    for key in list(os.environ):
+        if key.startswith("POSTGRES_"):
+            monkeypatch.delenv(key, raising=False)
+    repo_root = Path.cwd()
+    monkeypatch.chdir(tmp_path)
+    try:
+        with patch("datastack.recovery_verify.DatabaseConfig.from_env", side_effect=AssertionError("must not load DB config")):
+            assert recovery_main(["full-disruptive"]) == 2
+    finally:
+        monkeypatch.chdir(repo_root)
 
     # Simulated Compose stop/start always runs start even if probe raises
     calls: list[list[str]] = []

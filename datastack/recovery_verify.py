@@ -277,6 +277,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--api-url", default=None, help="Optional FastAPI base URL (e.g. http://127.0.0.1:8000) to verify /ready and transactions.")
     args = parser.parse_args(argv)
 
+    if args.mode == "full-disruptive" and not args.confirm_disruptive:
+        _safe_write_stream(
+            json.dumps(
+                {
+                    "error": "full-disruptive requires explicit --confirm-disruptive flag.",
+                    "status": "aborted",
+                },
+                indent=2,
+            ),
+            sys.stderr,
+        )
+        return 2
+
     kafka_cfg = KafkaConfig(bootstrap_servers=args.bootstrap_servers, topic=args.topic)
     db_cfg = DatabaseConfig.from_env()
 
@@ -310,19 +323,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         _safe_write_stream(json.dumps(res, indent=2, ensure_ascii=True), sys.stdout)
         return 0 if res["duplicate_safe_verified"] else 1
-
-    if not args.confirm_disruptive:
-        _safe_write_stream(
-            json.dumps(
-                {
-                    "error": "full-disruptive requires explicit --confirm-disruptive flag.",
-                    "status": "aborted",
-                },
-                indent=2,
-            ),
-            sys.stderr,
-        )
-        return 2
 
     kafka_rec = simulate_compose_service_recovery(
         "kafka",
