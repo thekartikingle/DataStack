@@ -141,8 +141,20 @@ def _hash_directory_files(bundle_dir: Path) -> dict[str, str]:
     return file_hashes
 
 
-def _download_and_hash_bundle(client: object, model_name: str, version: str, *, tracking_uri: str | None = None) -> tuple[str, dict[str, str]]:
-    """Download registered model version files into temp dir and hash every file."""
+def _download_and_hash_bundle(
+    client: object,
+    model_name: str,
+    version: str,
+    *,
+    tracking_uri: str | None = None,
+    project_root: Path | None = None,
+) -> tuple[str, dict[str, str]]:
+    """Download registered model version files into temp dir and hash every file.
+
+    Supports cross-platform Windows-to-Linux serving when MLflow's SQLite DB retains
+    a Windows ``file:///E:/.../artifacts/m9/mlflow/mlruns/models/<id>/artifacts`` URI
+    by resolving the matching validated local bundle directory without modifying DB state.
+    """
     import mlflow
     import mlflow.artifacts
 
@@ -153,13 +165,44 @@ def _download_and_hash_bundle(client: object, model_name: str, version: str, *, 
     try:
         if tracking_uri is not None:
             mlflow.set_tracking_uri(tracking_uri)
-        local_dir = Path(
-            mlflow.artifacts.download_artifacts(
-                artifact_uri=source_uri,
-                dst_path=tmpdir,
-                tracking_uri=tracking_uri,
+        local_dir: Path | None = None
+        download_exc: Exception | None = None
+        try:
+            candidate = Path(
+                mlflow.artifacts.download_artifacts(
+                    artifact_uri=source_uri,
+                    dst_path=tmpdir,
+                    tracking_uri=tracking_uri,
+                )
             )
-        )
+            if candidate.is_dir() and any(candidate.iterdir()):
+                local_dir = candidate
+        except Exception as exc:
+            download_exc = exc
+
+        if local_dir is None:
+            if not source_uri.startswith("models:/m-"):
+                if download_exc is not None:
+                    raise download_exc
+                raise LifecycleError(f"No artifacts downloaded for '{model_name}' v{version}.")
+            model_id = source_uri[len("models:/"):].split("/")[0]
+            if not model_id or not all(ch.isalnum() or ch in ("-", "_") for ch in model_id):
+                if download_exc is not None:
+                    raise download_exc
+                raise LifecycleError(f"Invalid MLflow model id in source URI for '{model_name}' v{version}.")
+            root = (project_root if project_root is not None else DEFAULT_PROJECT_ROOT).resolve(strict=False)
+            candidate_dir = validate_m9_local_path(
+                root / "artifacts" / "m9" / "mlflow" / "mlruns" / "models" / model_id / "artifacts",
+                project_root=root,
+            )
+            if not candidate_dir.is_dir():
+                if download_exc is not None:
+                    raise download_exc
+                raise LifecycleError(f"Local fallback bundle directory missing for '{model_name}' v{version}.")
+            local_dir = Path(tmpdir) / "artifacts"
+            if local_dir.exists():
+                shutil.rmtree(local_dir)
+            shutil.copytree(candidate_dir, local_dir)
     finally:
         if tracking_uri is not None:
             mlflow.set_tracking_uri(prev_uri)
@@ -223,7 +266,13 @@ def verify_registered_version_integrity(
     if not isinstance(expected_files, dict) or not expected_files:
         raise LifecycleError(f"Ledger entry for '{model_name}' v{version} has no bundle file checksums.")
 
-    tmpdir, actual_files = _download_and_hash_bundle(client, model_name, str(version), tracking_uri=uri)
+    tmpdir, actual_files = _download_and_hash_bundle(
+        client,
+        model_name,
+        str(version),
+        tracking_uri=uri,
+        project_root=resolved_root,
+    )
     try:
         if set(actual_files.keys()) != set(expected_files.keys()):
             raise LifecycleError(

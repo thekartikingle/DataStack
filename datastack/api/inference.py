@@ -196,7 +196,13 @@ def load_verified_champion_snapshot(
 
     # 5. Download & verify bundle snapshot into temp dir, then load directly from that verified local dir.
     client = MlflowClient(tracking_uri=uri)
-    tmpdir, actual_files = _download_and_hash_bundle(client, SUPERVISED_MODEL_NAME, version, tracking_uri=uri)
+    tmpdir, actual_files = _download_and_hash_bundle(
+        client,
+        SUPERVISED_MODEL_NAME,
+        version,
+        tracking_uri=uri,
+        project_root=project_root,
+    )
     try:
         expected_files = ledger_entry["registered_bundle_files"]
         if set(actual_files.keys()) != set(expected_files.keys()) or any(

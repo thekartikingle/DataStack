@@ -1,0 +1,75 @@
+# DataStack FastAPI Backend & Exporter — Multi-stage Production-Oriented Image (M13)
+FROM python:3.11.18-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d AS builder
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /build
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+COPY requirements.lock /build/requirements.lock
+RUN pip install --no-cache-dir -r /build/requirements.lock
+# Clean packaging tools and compiled bytecode in builder so they never enter any runtime layer.
+RUN rm -rf /opt/venv/lib/python3.11/site-packages/setuptools* \
+           /opt/venv/lib/python3.11/site-packages/pkg_resources* \
+           /opt/venv/lib/python3.11/site-packages/pip* \
+           /opt/venv/lib/python3.11/site-packages/wheel* \
+           /opt/venv/lib/python3.11/site-packages/_distutils_hack \
+           /opt/venv/lib/python3.11/site-packages/distutils-precedence.pth \
+           /opt/venv/bin/pip* \
+           /opt/venv/bin/wheel* \
+    && find /opt/venv -depth \( -type d -name '__pycache__' -o -type f -name '*.pyc' -o -type f -name '*.pyo' \) -exec rm -rf {} +
+
+FROM python:3.11.18-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH" \
+    DATASTACK_API_HOST=0.0.0.0 \
+    DATASTACK_API_PORT=8000
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libgomp1 \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 datastack \
+    && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin datastack
+
+WORKDIR /app
+
+COPY --from=builder /opt/venv /opt/venv
+COPY pyproject.toml /app/pyproject.toml
+COPY datastack /app/datastack
+
+RUN rm -rf /opt/venv/lib/python3.11/site-packages/setuptools* \
+           /opt/venv/lib/python3.11/site-packages/pkg_resources* \
+           /opt/venv/lib/python3.11/site-packages/pip* \
+           /opt/venv/lib/python3.11/site-packages/wheel* \
+           /opt/venv/lib/python3.11/site-packages/_distutils_hack \
+           /opt/venv/lib/python3.11/site-packages/distutils-precedence.pth \
+           /opt/venv/bin/pip* \
+           /opt/venv/bin/wheel* \
+           /usr/local/lib/python3.11/site-packages/setuptools* \
+           /usr/local/lib/python3.11/site-packages/pkg_resources* \
+           /usr/local/lib/python3.11/site-packages/pip* \
+           /usr/local/lib/python3.11/site-packages/wheel* \
+           /usr/local/lib/python3.11/site-packages/_distutils_hack \
+           /usr/local/lib/python3.11/site-packages/distutils-precedence.pth \
+           /usr/local/bin/pip* \
+           /usr/local/bin/wheel* \
+    && find /opt/venv /usr/local/lib/python3.11 /app -depth \( -type d -name '__pycache__' -o -type f -name '*.pyc' -o -type f -name '*.pyo' \) -exec rm -rf {} + \
+    && chown -R datastack:datastack /app
+
+USER datastack
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)" || exit 1
+
+CMD ["python", "-m", "datastack.api"]

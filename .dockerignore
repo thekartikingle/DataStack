@@ -1,0 +1,41 @@
+# Version control & local environments
+.git/
+.github/
+.venv/
+venv/
+env/
+
+# Datasets, model artifacts, and generated outputs (never bake into images)
+data/
+artifacts/
+outputs/
+models/
+mlruns/
+mlartifacts/
+*.csv
+*.parquet
+*.joblib
+*.pkl
+*.db
+*.sqlite*
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+secrets/
+monitoring/prometheus/secrets/
+*.pem
+*.key
+kaggle.json
+
+# Frontend & caches
+frontend/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+tests/
+logs/
+*.log

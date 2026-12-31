@@ -67,6 +67,11 @@ Pinned lock files: [requirements.lock](requirements.lock) (runtime) and [require
 | `postgres` | `16.6-alpine` | `PostgreSQL License` | Local PostgreSQL 16 service (`127.0.0.1:5433`, named volume `postgres_data`) |
 | `prom/prometheus` | `v2.55.1` | `Apache-2.0` | Local Prometheus server (`127.0.0.1:9090`, volume `prometheus_data`) |
 | `grafana/grafana` | `11.3.1` | `AGPL-3.0` | Local Grafana UI & provisioned dashboards (`127.0.0.1:3000`, volume `grafana_data`) |
+| `python` | `3.11.18-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d` | `PSF-2.0` | Backend & exporter multi-stage base image (Debian `13.8`, M13 patched) |
+| `node` | `24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f` | `MIT` | Frontend build stage base image (M13 patched) |
+| `nginx` | `1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce` | `BSD-2-Clause` | Frontend static & reverse-proxy runtime image (Alpine `3.24.4`, M13 patched) |
+| `aquasec/trivy` | `0.58.1` | `Apache-2.0` | Isolated container/config vulnerability scanner (M13 CI & local scan) |
+| `zricethezav/gitleaks` | `v8.21.2` | `MIT` | Isolated secret scanner (M13 CI & local scan; no paid license required) |
 
 ---
 

@@ -51,12 +51,20 @@ def test_m5_end_to_end_postgres_kafka_lineage_and_labels() -> None:
         test_cfg = DatabaseConfig.from_env(schema=test_schema)
         conn = connect_db(test_cfg)
 
-        # Migrations repeatability (001 + 002).
+        # Migrations repeatability (001 + 002 + 003).
         m1 = run_migrations(conn)
-        assert m1.applied_versions == ("001_initial_schema", "002_lineage_dataset_integrity")
+        assert m1.applied_versions == (
+            "001_initial_schema",
+            "002_lineage_dataset_integrity",
+            "003_least_privilege_roles",
+        )
         m2 = run_migrations(conn)
         assert m2.applied_versions == ()
-        assert m2.skipped_versions == ("001_initial_schema", "002_lineage_dataset_integrity")
+        assert m2.skipped_versions == (
+            "001_initial_schema",
+            "002_lineage_dataset_integrity",
+            "003_least_privilege_roles",
+        )
 
         # Ensure Kafka topic ready.
         kafka_cfg = KafkaConfig(bootstrap_servers="localhost:9092", timeout_seconds=10.0)

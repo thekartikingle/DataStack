@@ -86,7 +86,8 @@ def probe_api_readiness_and_transactions(
 ) -> dict[str, Any]:
     """Verify FastAPI /ready and authenticated /api/v1/transactions access on loopback only."""
     base = _validate_loopback_api_url(api_base_url)
-    opener = urllib.request.build_opener(_NoRedirectHandler())
+    # Explicitly disable inherited system HTTP(S)_PROXY settings and block redirects.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirectHandler())
     ready_ok = False
     ready_status: int | None = None
     ready_body: dict[str, Any] = {}

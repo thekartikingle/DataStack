@@ -2,8 +2,8 @@
 
 **Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability**
 
-> **Status:** Milestones 1–11 Completed (**11/14 — 78.57%**; M1–M11 commits `4619631`..`860ba37`); **Milestone 12 — Observability, Monitoring & Recovery: In Progress / Awaiting Final Mentor Approval** (`207 passed, 2 skipped, 4 warnings in 206.07s`, `pip check` clean, `docker compose config` valid, live Kafka lag + PG + recovery baseline verified).
-> **Scope Notice:** Milestones 1–12 (including M12 Prometheus/Grafana observability, structured JSON logging, Kafka lag & PostgreSQL metrics, alert rules, and controlled recovery CLI) are implemented. Milestones 13–14 are not started yet.
+> **Status:** Milestones 1–12 Completed (**12/14 — 85.71%**; M1–M12 commits `4619631`..`51154dc`); **Milestone 13 — Security, Docker & CI: In Progress / Awaiting Final Mentor Review** (`215 passed, 2 skipped, 4 warnings in 198.18s`, frontend `13 passed`, `COMPOSE_EXIT=0`, `npm audit: 0`, Gitleaks `0` on history + 124 working-tree files, Trivy CI gates **`exit 0`** on both app images with vuln+secret scanning enabled, `ci_pip_audit.py` **`exit 0`** with approved 90-day `pillow==13.0.0` exception active until `2027-03-31`, 7/7 containers healthy, 3/3 Prometheus targets `up`, `git diff --check` clean).
+> **Security Posture Notice:** DataStack is **not** production-security-cleared; 54 unfixed Debian 13 OS HIGHs in `datastack-api:local` and known CVEs across the 4 local infrastructure images remain documented maintenance risks. Milestone 14 is not started yet.
 
 ---
 
@@ -46,7 +46,7 @@ See [SPEC.md](SPEC.md) and [ROADMAP.md](ROADMAP.md) for full details.
 |---|---|
 | OS / Shell | Windows PowerShell |
 | Python | 3.11.0 (`.venv`) |
-| Test Runner | `pytest 9.2.0` (`189 passed, 2 skipped, 3 warnings in 128.59s` independent verification, `0` failures, including real Kafka + PostgreSQL integration tests; 2 Windows directory symlink skips) |
+| Test Runner | `pytest 9.2.0` (`215 passed, 2 skipped, 4 warnings in 198.18s` with M13 + live Kafka/PostgreSQL integration tests; 2 Windows directory symlink skips; frontend Vitest `13 passed`) |
 | Approved M4/M5 Versions | `confluent-kafka==2.16.2` (`Apache-2.0`), `psycopg[binary]==3.3.11` (`LGPL-3.0-only`), `apache/kafka:3.9.0`, `postgres:16.6-alpine` (bound to `127.0.0.1:5433` to avoid host port `5432` conflict) |
 | M5 Live Persistence & Restart | `100` canonical transactions, `100` separate ground-truth labels (`0` unlabeled), `200` lineage observations across 2 replay runs (`replay-aadacf8fcc274512bf1b1c3ddeb43059`, `replay-d64ac0ef1041418e9d56b04f5bf12afe`); persisted intact after `docker compose restart postgres` |
 | M4 Live Kafka E2E (`datastack.transactions.v1`) | Run `replay-ec7e462d57f94fa1a4d655d6059b9b1f`; `100` attempted/acknowledged, `0` failed, `100` unique validated events, `0` duplicates/invalid/commit errors, `100` stale skipped, partitions `{"0": 31, "1": 31, "2": 38}`, order-independent reconciliation `True` |
@@ -246,7 +246,16 @@ docker compose up -d postgres
   - Protected endpoints (`X-API-Key`): `POST /api/v1/predict`, `POST /api/v1/explain`, `GET /api/v1/transactions`, `GET /api/v1/transactions/{event_id}`, `GET /api/v1/models/champion`, `GET /api/v1/models/metrics`, `GET /api/v1/drift`, `GET /api/v1/risk/policy`.
 - **Independent Verification Evidence (`2026-12-31`):** `201 passed, 2 skipped, 4 warnings in 171.42s` (historical observed full-suite runtime reduced from `1627.88s` to `171.42s`; not a controlled benchmark). Kafka and PostgreSQL healthy; `pip check: No broken requirements found.`; `git diff --check` passed; M6–M9 artifact identities preserved; M9 undefined `expected_m6_model_sha256` defect corrected with regression coverage; all M10 mentor corrections completed. Live Uvicorn (`127.0.0.1:8000`) + PostgreSQL (`127.0.0.1:5433`) verified: `/health` (`200`), `/ready` (`200`), unauthorized (`401`), genuine ULB validation row `source_row_id=223619` `POST /api/v1/predict` (`200`, `model_score=0.9264142310591734`, `score_abs_diff=0.0`, `HIGH` / `PRIORITY_ESCALATION`), `POST /api/v1/explain` (`200`, `additivity_verified=True`, `residual=1.2068124277675452e-13`, top feature `V14`), `GET /api/v1/transactions?page=1&page_size=5` (`200`, `total_count=100`, `persisted_predictions_available=False`), and `/models/champion`, `/models/metrics`, `/drift`, `/risk/policy` (`200`).
 
-## Milestone 12 — Observability, Monitoring & Recovery (In Progress / Awaiting Final Mentor Approval)
+## Milestone 13 — Security, Docker & CI (In Progress / Awaiting Mentor Review)
+
+- **Containers:** Multi-stage non-root `Dockerfile.backend` (`python:3.11.11-slim`, `USER datastack`) and `frontend/Dockerfile` (`node:24.1-alpine` → `nginx:1.27.4-alpine`, `USER nginx`) with runtime `envsubst` secret injection, fail-closed `entrypoint.sh`, exact allowlisted reverse proxy (`frontend/nginx/default.conf.template`), and security headers.
+- **Unified Compose (`docker-compose.yml --profile app`):** Preserves existing `kafka`, `postgres`, `prometheus`, and `grafana` services and volumes; adds `api` (`127.0.0.1:8000`), `frontend` (`127.0.0.1:8080`), and `exporter` (`127.0.0.1:9101`) with `no-new-privileges:true`, CPU/RAM limits, read-only mounts, and zero Docker socket mounts.
+- **Least-Privilege Roles & Hardening:** `migrations/003_least_privilege_roles.sql` defines idempotent `datastack_readonly` and `datastack_ingest` roles; `recovery_verify.py` disables inherited system HTTP proxies via `urllib.request.ProxyHandler({})` alongside `_NoRedirectHandler`.
+- **CI (`.github/workflows/ci.yml`):** Minimum permissions (`contents: read`), bounded timeouts, backend non-integration pytest, frontend `npm ci`/typecheck/Vitest/build/`npm audit`, Compose validation, Docker builds, Trivy, Gitleaks, and `pip-audit`.
+
+---
+
+## Milestone 12 — Observability, Monitoring & Recovery (Completed, `51154dc`)
 
 - **Stack & Pinned Versions:** `prometheus-client==0.27.0` (`Apache-2.0 AND BSD-2-Clause`), `prom/prometheus:v2.55.1` (`127.0.0.1:9090`), `grafana/grafana:11.3.1` (`127.0.0.1:3000`).
 - **Metrics & Process-Lifetime Architecture:**
@@ -313,7 +322,8 @@ DataStack/
 │   └── risk_policy.py        # Three-tier risk policy & validation-only selector (M8)
 ├── migrations/
 │   ├── 001_initial_schema.sql
-│   └── 002_lineage_dataset_integrity.sql
+│   ├── 002_lineage_dataset_integrity.sql
+│   └── 003_least_privilege_roles.sql
 ├── tests/
 │   ├── test_api.py
 │   ├── test_audit.py
@@ -326,7 +336,8 @@ DataStack/
 │   ├── test_ml_baseline.py
 │   ├── test_ml_compare.py
 │   ├── test_pg_kafka_integration.py
-│   └── test_replay.py
+│   ├── test_replay.py
+│   └── test_security_deployment.py
 ├── .env.example              # Safe env var template (.env is gitignored)
 ├── docker-compose.yml        # Local Kafka (9092) + PostgreSQL 16 (5433)
 ├── requirements.lock         # Pinned runtime dependencies

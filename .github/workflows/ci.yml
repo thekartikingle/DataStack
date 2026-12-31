@@ -1,0 +1,140 @@
+name: DataStack CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-tests:
+    name: Backend Unit & Regression Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-dev.lock
+
+      - name: Install locked Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.lock
+
+      - name: Verify dependency consistency
+        run: pip check
+
+      - name: Run non-integration pytest suite (isolated synthetic fixtures only)
+        run: pytest -m "not integration" -q --tb=short
+
+  frontend-checks:
+    name: Frontend Typecheck, Tests, Build & Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: TypeScript type check
+        run: npm run typecheck
+
+      - name: Vitest suite
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+      - name: npm dependency vulnerability audit
+        run: npm audit --audit-level=high
+
+  docker-and-compose:
+    name: Docker Builds & Compose Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Validate Docker Compose configuration (ephemeral dummy env vars)
+        env:
+          POSTGRES_DB: datastack_ci
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_only_placeholder_password
+          POSTGRES_RO_USER: ci_ro_user
+          POSTGRES_RO_PASSWORD: ci_only_placeholder_ro_password
+          GRAFANA_ADMIN_USER: ci_admin
+          GRAFANA_ADMIN_PASSWORD: ci_only_placeholder_password
+          DATASTACK_API_KEY: ci_only_placeholder_api_key_at_least_32_chars
+        run: docker compose --profile app config --quiet
+
+      - name: Build backend container image
+        run: docker build -f Dockerfile.backend -t datastack-api:ci .
+
+      - name: Build frontend container image
+        run: docker build -f frontend/Dockerfile -t datastack-frontend:ci ./frontend
+
+      - name: Scan backend image with pinned Trivy CLI
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.58.1 image --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed datastack-api:ci
+
+      - name: Scan frontend image with pinned Trivy CLI
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.58.1 image --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed datastack-frontend:ci
+
+      - name: Scan repository config with pinned Trivy CLI
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/repo:ro" \
+            aquasec/trivy:0.58.1 config --severity CRITICAL,HIGH --exit-code 1 /repo
+
+  security-scans:
+    name: Secret & Python Dependency Security Scans
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Secret scan with pinned Gitleaks CLI (no paid license required)
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/repo:ro" \
+            zricethezav/gitleaks:v8.21.2 detect --source /repo --redact --no-banner
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: "3.11"
+
+      - name: Run pinned pip-audit with approved time-limited exception check
+        run: |
+          python -m pip install pip-audit==2.8.0
+          python scripts/ci_pip_audit.py --requirements requirements.lock
