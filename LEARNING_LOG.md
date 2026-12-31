@@ -338,7 +338,7 @@
 ## Milestone 13 — Security, Docker & CI
 
 **Date:** 31 December 2026
-**Status:** In Progress / Awaiting Mentor Review (`214 passed, 2 skipped, 4 warnings in 217.01s`, frontend `13 passed`, `COMPOSE_EXIT=0`, `pip check` clean, `npm audit: 0 vulnerabilities`, Gitleaks `no leaks found`, Trivy config `0` findings, `git diff --check` clean)
+**Status:** Completed (`01eae46`; all 4 remote GitHub Actions CI jobs passed; `215 passed, 2 skipped, 4 warnings in 198.18s`, frontend `13 passed`, `COMPOSE_EXIT=0`, `pip check` clean, `npm audit: 0 vulnerabilities`, Gitleaks `no leaks found`, `TRIVY_API_EXIT=0`, `TRIVY_FE_EXIT=0`, `git diff --check` clean)
 
 ### Key Decisions & Evidence (`2026-12-31`)
 - **Containerization & Hardened Nginx Proxy:** Multi-stage non-root `Dockerfile.backend` (`python:3.11.11-slim`, `USER datastack` UID `10001`, `libgomp1`, `; sys_platform == "win32"` on `pywin32==312`) and `frontend/Dockerfile` (`node:24.1-alpine` → `nginx:1.27.4-alpine`, `USER nginx`, `pid /tmp/nginx.pid;`). Hardened `frontend/nginx/default.conf.template` + `security_headers.conf` fixed a double-quote regex escaping defect caught by live HTTP testing (`%2f`/`%2F` now return `403`, `%00` returns `400`), added `Host`/`Origin` allowlists, explicit `GET`/`POST`-only checks (`HEAD` → `405`), query allowlisting (`page`/`page_size`), `proxy_hide_header` for `X-API-Key`/`Set-Cookie`, and `Cache-Control: no-store`. All 7 fail-closed startup checks and all HTTP positive/negative checks passed with zero key leakage.
@@ -358,3 +358,35 @@
 1. **Multi-Stage Non-Root Containers & Least Privilege:** Separating build toolchains from runtime images minimizes attack surface, and running as UID `10001`/`nginx` with `no-new-privileges:true` and read-only DB roles limits blast radius.
 2. **Runtime Secret Injection vs. Build-Time Baking:** Passing `DATASTACK_API_KEY` at container start (`entrypoint.sh` + `envsubst`) ensures credentials never enter browser bundles or immutable image layers; real HTTP tests caught subtle Nginx double-quote regex escaping that static `nginx -t` alone missed.
 3. **CI/CD Supply-Chain Hygiene:** Pinning actions to immutable commit SHAs, using pinned CLI containers instead of third-party wrapper actions, and distinguishing genuine unfixed transitive findings from zero-vulnerability claims reflects production DevSecOps rigor.
+
+---
+
+## Milestone 14 — Benchmarking & Portfolio Finalization
+
+**Date:** 31 December 2026
+**Status:** Completed — mentor approved (**All 14 development milestones completed, `14/14 — 100%`**; `224 passed, 2 skipped, 4 warnings in 178.87s` backend, `13 passed` frontend, `237` total passing tests, `pip check` clean; final GitHub Actions verification and `v1.0.0` publication pending)
+
+### Key Measured Evidence (`2026-12-31`, Genuine ULB / Worldline Data, `artifacts/m14/`)
+- **Final Verified Test Counts (After Mentor Review Corrections):** `224 passed, 2 skipped, 4 warnings in 178.87s` backend (`pytest`); `13 passed` frontend (`vitest`); **`237` total passing tests**; **`pip check` clean**. *(Prior pre-correction baseline: `219 passed, 2 skipped, 4 warnings in 211.93s` backend.)* Final GitHub Actions verification and `v1.0.0` publication remain pending.
+- **ML Inference & TreeSHAP (`ml_benchmarks.json`, `artifacts_unchanged: true`, 0 errors):**
+  - Model load: `170.9–282.6 ms`; TreeExplainer init: `2,891.1 ms` cold / `38.1–40.3 ms` warm.
+  - Single-record `predict_proba` + policy (`1,000 × 3`): p50 `76.5–85.2 ms`, p95 `102.1–122.6 ms`, p99 `126.2–130.6 ms`, `11.1–11.8 rps`.
+  - Batch `predict_proba` + policy: `batch_1` `9.7 rps`, `batch_10` `82.3 rps`, `batch_100` `931.7 rps`, `batch_1000` **`7,590.6–7,805.1 rps`** across 3 repetitions (`0.13 ms/rec`).
+  - TreeSHAP (`100 × 3`): p50 `138.9–140.0 ms`, p95 `152.7–152.8 ms`, p99 `156.4–159.3 ms`, `7.14–7.17 rps`, `max_residual=1.224e-13`.
+- **Isolated Kafka & PostgreSQL (`kafka_pg_benchmarks.json`, `public` table counts `100/100/215` unchanged; counts alone do not prove complete row content integrity):**
+  - Preflight (`10` events) + `1,000 × 3` fresh inserts: producer `1,832–2,122 events/s`, PG persist `66.1–67.0 events/s`, E2E `54.3–55.4 events/s` (`18.1–18.4s`, `reconciled=true`).
+  - Idempotent replay (`1,000` existing): `0` inserted, `1,000` existing identical, `1,000` new lineage (`49.4 events/s`).
+  - `10,000` and `50,000` × 3 fresh-insert Kafka+PG scenarios were **not** executed due to per-message fsync duration (~`54 min` projected for 150k single-event sync commits).
+- **Containerized API & Nginx Concurrency (`api_benchmarks.json`, `c=1,5,10,20`, `3` reps, `479` `docker stats` snapshots @ `2s`):**
+  - Total measured HTTP requests: **`146,400`** (`128,451` HTTP `200` including `120,000` successful `GET`s + `8,451` successful `POST`s, `17,948` HTTP `503` overload rejections never counted as success, `1` timeout).
+  - Direct `/health`: **`169.6–406.1 rps`** (`0` err); `/transactions`: `88–125 rps` (`0` err); `/predict` (`c=1`): `3,000/3,000` `200`, p50 `126.2 ms`; `/explain` (`c=1`): `300/300` `200`, p50 `160.7 ms`. At `c=5/10/20`, `DATASTACK_MAX_CONCURRENT_INFERENCE=4` fast-failed excess inference with `503 SERVICE_OVERLOADED`.
+  - Nginx (`127.0.0.1:8080`): `/health` `147–342 rps`, `/transactions` `75–133 rps`, `/predict` (`c=1`) `2,999/3,000` `200` (1 timeout, p50 `127.9 ms`), `/explain` (`c=1`) `300/300` `200` (p50 `161.7 ms`).
+  - Latency percentiles include HTTP responses (including fast-failed `503`s where applicable); cross-repetition averages are not pooled latency percentiles.
+  - `datastack-api` mean `110.0%` CPU (sampled max `171.4%`), mean `343.2 MiB` (sampled max `360.6 MiB`); `datastack-frontend` mean `2.0%` CPU, `18.2 MiB`.
+- **Dashboard & Deliverables:** Verified all 9 live pages (`http://127.0.0.1:8080`, zero API/JS errors, zero secrets exposed, footer verified, genuine screenshot saved locally at gitignored `artifacts/m14/screenshots/system_health_live.png`; noted 9 harmless `data:font/woff2` CSP notices). Added `docs/ARCHITECTURE.md` (8 Mermaid diagrams), `docs/DEMO_SCRIPT.md`, `docs/PORTFOLIO.md`, draft `docs/RELEASE_NOTES_v1.0.0.md`, and upgraded `README.md`.
+- **Targeted Final Review Corrections:** Added upfront input validation, `verify_artifact_hashes_unchanged` (rejects `"MISSING"`), `check_kafka_pg_counts` (exact fresh vs idempotent replay counts), explicit `overload_rejected` (`503`) tracking never counted as success, strict ML/API/Kafka-PG CLI exit codes, and regression tests in `tests/test_benchmarks.py`. Original JSON reports in `artifacts/m14/` were left unchanged.
+
+### Concepts Learned, Industry Relevance & Interview Topics
+1. **Per-Call vs. Vectorized ML Overhead:** Random Forest `batch_1000` runs ~650× faster per record (`0.13 ms` vs `85 ms`) than single-record calls because sklearn's Python/validation dispatch dominates small inputs.
+2. **Durability vs. Throughput Trade-Off:** Single-event fsync PostgreSQL commits + per-message synchronous Kafka offset commits deliver strong crash-safety (`~55 events/s` on Docker Desktop) but motivate micro-batching in high-volume production pipelines.
+3. **Honest Capacity & Backpressure Reporting:** Measuring `503 SERVICE_OVERLOADED` above `max_concurrent_inference=4` proves backpressure protects a single-worker service from memory exhaustion and unbounded queue growth.

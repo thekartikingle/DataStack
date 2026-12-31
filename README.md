@@ -1,351 +1,196 @@
 # DataStack
 
-**Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability**
+**Financial Fraud & Risk Intelligence Platform with Data Reliability**
 
-> **Status:** Milestones 1–12 Completed (**12/14 — 85.71%**; M1–M12 commits `4619631`..`51154dc`); **Milestone 13 — Security, Docker & CI: In Progress / Awaiting Final Mentor Review** (`215 passed, 2 skipped, 4 warnings in 198.18s`, frontend `13 passed`, `COMPOSE_EXIT=0`, `npm audit: 0`, Gitleaks `0` on history + 124 working-tree files, Trivy CI gates **`exit 0`** on both app images with vuln+secret scanning enabled, `ci_pip_audit.py` **`exit 0`** with approved 90-day `pillow==13.0.0` exception active until `2027-03-31`, 7/7 containers healthy, 3/3 Prometheus targets `up`, `git diff --check` clean).
-> **Security Posture Notice:** DataStack is **not** production-security-cleared; 54 unfixed Debian 13 OS HIGHs in `datastack-api:local` and known CVEs across the 4 local infrastructure images remain documented maintenance risks. Milestone 14 is not started yet.
+*Designed & Developed by **Kartik Ingle*** · Original code licensed under [Apache-2.0](LICENSE)
 
----
-
-## Project Overview
-
-DataStack is an independent portfolio engineering system (Project 02 of the Stack Series) designed to model how a financial intelligence platform validates, replays, scores, explains, audits, and monitors historical transaction records reliably and securely.
-
-### Strict Scope & Advisory Boundaries
-- **Advisory / Educational Only:** Future scoring policies classify records into advisory analyst review categories (`low risk`, `needs review`, `priority investigation`). DataStack never executes payments, charges cards, freezes accounts, or blocks real transactions.
-- **Genuine Historical Data Only:** Never fabricate financial transactions, labels, customer identities, or benchmark metrics.
-- **No Unverified Regulatory Claims:** References to payment security principles do not constitute PCI DSS certification or production banking readiness.
-- **Independent Product:** Standalone repository, architecture, and lifecycle with zero dependency on other Stack Series projects.
+> **Project Status:** **All 14 development milestones completed (`14/14 — 100%`)** (M1–M13 commits `4619631`..`01eae46`; M14 mentor approved; final GitHub Actions verification and `v1.0.0` publication pending).
+> **Security & Scope Notice:** DataStack is a local-first portfolio system using historical ULB/Worldline dataset replay — **not** live banking software, **not** PCI DSS–certified, and **not** production-security-cleared. All risk tiers are **advisory only** and never execute or block real payments.
 
 ---
 
-## Architecture (M1 Completed, M2 Implemented, Proposed M3–M14 Target)
+## Problem Statement
 
-### Completed in Milestone 1 (`4619631`)
-- Governance, security, licensing, and dependency records (`SPEC.md`, `DATA_LICENSES.md`, `SECURITY.md`, `THIRD_PARTY_NOTICES.md`, `LICENSE`, `requirements-dev.lock`).
-- Standard-library dataset manifest CLI (`datastack.manifest`) with strict CSV parsing, checksum-bound local reference provenance, and `--output` immutability guards.
-- Automated `pytest` verification suite (`38 passed in 0.51s` independent verification).
+Most fraud-detection portfolio projects stop at a notebook that shuffles time-ordered data, leaks `Class`, celebrates 99.88% accuracy on a 0.17% minority class, and omits ingestion reliability, lifecycle governance, explainability, observability, or container security.
 
-### Completed in Milestone 2 (`b185254`)
-- Typed, versioned standard-library contracts (`datastack.contracts`): `TransactionEvent` (`schema_version="1.0"`, `dataset_sha256`, 1-based `source_row_id`, deterministic `event_id`, relative `Time`, `Amount`, immutable `MappingProxyType` `V1`–`V28`, optional `replay_run_id`/`processing_timestamp_utc`) and separate `GroundTruthLabel` linked by `event_id`. `Class` never appears in `to_inference_payload()`.
-- Deterministic identity algorithm: `sha256(f"{dataset_sha256.lower()}:row:{source_row_id}".encode("utf-8")).hexdigest()` with strict `\A[0-9a-fA-F]{64}\Z` `fullmatch` checksum validation.
-- Strict validation & redacted quarantine (`QuarantineRecord` / `FieldError`) with stable reason codes, `OverflowError` handling, and atomic temporary-file quarantine writes (no raw payload logging).
-- Streaming data quality audit CLI (`datastack.audit`) verifying SHA-256 against the M1 reference, reconciling `total_inspected == valid_records + rejected_records`, tracking missing/non-finite values, `Time` ordering violations, duplicate `event_id`s, and informational duplicate numeric rows computed from canonical validated floats (never deduplicating genuine rows). Exact duplicate tracking uses `O(n)` memory in the number of valid records.
-
-### Proposed Future Architecture (Not Yet Implemented)
-- **Offline Training Path:** Quality audit -> chronological split -> training-only preprocessing -> class-weighted supervised models (`LogisticRegression`, `RandomForest`, `XGBoost`) + optional `IsolationForest` -> validation thresholding/calibration -> untouched held-out evaluation -> MLflow registry.
-- **Online Scoring Path:** Historical replay -> Kafka (`transactions.raw`, `transactions.validated`, `transactions.scored`, `fraud.alerts`, quarantine/DLQ) -> schema & data quality validation -> inference service (excluding `Class`) -> SHAP/feature contributions -> idempotent PostgreSQL persistence -> FastAPI RBAC backend -> React analyst console.
-
-See [SPEC.md](SPEC.md) and [ROADMAP.md](ROADMAP.md) for full details.
+**DataStack** treats fraud intelligence as an end-to-end engineering system: verifying raw provenance, isolating ground-truth labels, persisting streaming events reliably with deterministic identity, comparing models honestly on chronological splits, explaining individual scores with TreeSHAP, enforcing versioned advisory policies, and shipping hardened non-root containers behind CI security gates.
 
 ---
 
-## Verified Local Environment & Dataset Evidence (Milestone 1)
+## Key Capabilities
 
-| Component | Verified Value |
+- **Verified Data Governance & Contracts (M1–M3):** Standard-library dataset manifest, SHA-256 verification, immutable `TransactionEvent` contracts (`event_id = SHA-256(dataset_sha:row:source_row_id)`), separate `GroundTruthLabel`, streaming quality audit (`284,807` valid, `0` rejected), and monotonic-clock historical replay.
+- **At-Least-Once Kafka & Idempotent PostgreSQL Lineage (M4–M5):** Single-node KRaft Kafka (`datastack.transactions.v1`, 3 partitions, RF=1) with idempotent producer and fail-fast manual-commit consumer persisting transactions and Kafka coordinate lineage to PostgreSQL **before** synchronous offset commits.
+- **Leak-Free Chronological ML & Model Registry (M6–M9):** 70/15/15 chronological split (`train=199,364`, `val=42,722`, `test=42,721`), train-only preprocessing, 4 evaluated models (`LogisticRegression`, `RandomForest`, `XGBoost`, label-free `IsolationForest`), MLflow `3.19.0` alias-based registry (`champion=random_forest v2`), and historical PSI/KS drift monitoring (`schema 1.1`).
+- **Verified Explainability & Advisory Risk Policy (M8):** Exact local and global TreeSHAP (`tree_path_dependent`, `raw` / `predict_proba`, residual `~1.2e-13`) paired with validation-only 3-tier policy `m8-v1.0` (`LOW` / `MEDIUM` / `HIGH`).
+- **Hardened Serving, Dashboard & Observability (M10–M13):** FastAPI immutable startup snapshot (`X-API-Key`, strict Pydantic v2, `64 KiB` body cap, bounded concurrency `max=4`, read-only `psycopg_pool`), React 19 + TypeScript Monospace Blueprint dashboard (9 API-driven pages, zero browser secrets), hardened Nginx `1.30.9` reverse proxy, Prometheus/Grafana monitoring with 5 alert rules, digest-pinned non-root containers, least-privilege PostgreSQL roles, and 4-job SHA-pinned GitHub Actions CI.
+- **Reproducible Benchmarking & Portfolio Docs (M14):** Standard-library/existing-dep benchmark CLI (`datastack.benchmarks`), Mermaid architecture suite, 60-second demo script, portfolio/interview guide, and draft `v1.0.0` release notes.
+
+---
+
+## Architecture Overview
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for all **8 detailed Mermaid diagrams** (high-level system, Kafka replay flow, PostgreSQL ER schema, ML lifecycle, serving & SHAP, security boundaries, Prometheus/Grafana, and CI/security workflow).
+
+```mermaid
+flowchart LR
+    CSV["ULB CSV<br/>(284,807 rows)"] --> AUDIT["Quality Audit<br/>& Offline ML"]
+    AUDIT --> MLF["MLflow Registry<br/>(champion=RF v2)"]
+    CSV --> REPLAY["Historical Replay<br/>(No Class)"] --> KAFKA["Kafka KRaft<br/>3p, RF=1"] --> PERSIST["DB-Before-Offset<br/>Consumer"] --> PG[("PostgreSQL 16<br/>(ro + ingest roles)")]
+    MLF -. "Startup verified snapshot" .-> API["FastAPI (non-root)<br/>On-Request Scoring/SHAP"]
+    PG -- "SELECT only" --> API
+    NGINX["Nginx 1.30.9<br/>React 19 SPA"] -- "Server-side X-API-Key" --> API
+    API & EXP["Exporter :9101"] --> PROM["Prometheus :9090"] --> GRAF["Grafana :3000"]
+```
+
+> **Clarification:** Automatic streaming inference inside Kafka consumers is **not** implemented. Scoring and TreeSHAP run strictly **on request** via FastAPI.
+
+---
+
+## Technology Stack
+
+| Layer | Technologies (Pinned Local Versions) |
 |---|---|
-| OS / Shell | Windows PowerShell |
-| Python | 3.11.0 (`.venv`) |
-| Test Runner | `pytest 9.2.0` (`215 passed, 2 skipped, 4 warnings in 198.18s` with M13 + live Kafka/PostgreSQL integration tests; 2 Windows directory symlink skips; frontend Vitest `13 passed`) |
-| Approved M4/M5 Versions | `confluent-kafka==2.16.2` (`Apache-2.0`), `psycopg[binary]==3.3.11` (`LGPL-3.0-only`), `apache/kafka:3.9.0`, `postgres:16.6-alpine` (bound to `127.0.0.1:5433` to avoid host port `5432` conflict) |
-| M5 Live Persistence & Restart | `100` canonical transactions, `100` separate ground-truth labels (`0` unlabeled), `200` lineage observations across 2 replay runs (`replay-aadacf8fcc274512bf1b1c3ddeb43059`, `replay-d64ac0ef1041418e9d56b04f5bf12afe`); persisted intact after `docker compose restart postgres` |
-| M4 Live Kafka E2E (`datastack.transactions.v1`) | Run `replay-ec7e462d57f94fa1a4d655d6059b9b1f`; `100` attempted/acknowledged, `0` failed, `100` unique validated events, `0` duplicates/invalid/commit errors, `100` stale skipped, partitions `{"0": 31, "1": 31, "2": 38}`, order-independent reconciliation `True` |
-| Git Branch / Remote | `main` -> `https://github.com/thekartikingle/DataStack.git` |
-| Original Code License | `Apache-2.0` |
-| Dataset (`data/raw/creditcard.csv`) | **Acquired locally** (`150828752` bytes; local reference SHA-256 `76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89`) |
-| Measured Local Dataset Counts | `31` columns; `284807` rows (`284315` legitimate `Class=0`, `492` fraud `Class=1`, `0.172749%` prevalence) |
-| Dataset License Review | **ODbL 1.0 & DbCL 1.0 reviewed (`2026-12-29`)** — Kaggle declaration `"Database: Open Database, Contents: Database Contents"`; local-only project policy (`redistribution_permitted=False`); public outputs require separate publication review |
-| M2 Quality Audit (`data/raw/creditcard.csv`) | `284807` inspected, `284807` valid, `0` rejected, `reconciled=True`, `0` missing/non-finite, `0` `Time` ordering violations, `0` duplicate `event_id`s, `1081` duplicate numeric rows (informational; not deduplicated) |
-| M3 Bounded Replay (`--unpaced --max-events 100`) | Run `replay-90b4ca465b0f4aca9452db789dd773fb`; `100` inspected, `100` emitted, `0` rejected, `reconciled=True`, `Time` `0.0 -> 68.0`, `outputs/m3_replay_sample.jsonl` (gitignored, restricted to project `outputs/`) |
+| Data & Replay | Python `3.11`, standard library, `pandas==2.3.3`, `numpy==2.4.6` |
+| Streaming & Storage | Apache Kafka `3.9.0` KRaft (`confluent-kafka==2.16.2`), PostgreSQL `16.6-alpine` (`psycopg==3.3.11`, `psycopg-pool==3.3.4`) |
+| ML, XAI & MLOps | `scikit-learn==1.9.1`, `xgboost==3.2.0` (CPU), `shap==0.51.0`, `mlflow==3.19.0` (SQLite backend), `joblib==1.6.0` |
+| Serving & Security | `fastapi==0.170.5`, `uvicorn==0.58.0`, `pydantic==2.14.4`, Nginx `1.30.9-alpine` (Alpine `3.24.4`) |
+| Frontend | React `19.3.1`, TypeScript `7.1.2` (strict), Vite `8.4.6`, Tailwind CSS `4.3.5`, Recharts `3.11.3`, TanStack Query `5.109.0`, JetBrains Mono (`OFL-1.1`) |
+| Observability | `prometheus-client==0.27.0`, Prometheus `v2.55.1`, Grafana `11.3.1`, structured redacted JSON logs |
+| CI & Security Scanning | GitHub Actions (SHA-pinned), `pytest==9.2.0`, `vitest==5.1.2`, Trivy `0.58.1`, Gitleaks `v8.21.2`, `pip-audit==2.8.0`, `npm audit` |
 
 ---
 
-## Dataset Acquisition & Manifest Usage
+## Genuine Dataset Provenance
 
-DataStack targets the **ULB / Worldline Credit Card Fraud Detection** dataset:
-- Primary URL: `https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud`
-- Expected local path (gitignored, local-only): `data/raw/creditcard.csv`
-
-Do not commit or redistribute raw datasets or derived transaction-level exports. See [DATA_LICENSES.md](DATA_LICENSES.md) for the verified publisher declaration (`Database: Open Database, Contents: Database Contents`), full ODbL 1.0 / DbCL 1.0 legal review notes (Sections 2.3, 3.1, 4.3, 4.4–4.6), local-only project policy, and checksum reference boundaries.
-
-### Running the Dataset Manifest CLI
-
-Check dataset status (human-readable):
-
-```powershell
-.\.venv\Scripts\python.exe -m datastack.manifest
-```
-
-Inspect a specific CSV file as JSON:
-
-```powershell
-.\.venv\Scripts\python.exe -m datastack.manifest --path data/raw/creditcard.csv --format json
-```
-
-### Running the Dataset Quality Audit CLI (M2)
-
-Run the streaming quality audit against the local dataset (human-readable):
-
-```powershell
-.\.venv\Scripts\python.exe -m datastack.audit
-```
-
-Run as JSON (with optional gitignored quarantine JSONL output):
-
-```powershell
-.\.venv\Scripts\python.exe -m datastack.audit --path data/raw/creditcard.csv --format json --quarantine-output outputs/quarantine.jsonl
-```
-
-### Running the Historical Replay CLI (M3)
-
-Run a bounded unpaced replay against the verified local dataset (human-readable):
-
-```powershell
-.\.venv\Scripts\python.exe -m datastack.replay --unpaced --max-events 100
-```
-
-Run as JSON with optional gitignored JSONL inference-event export (restricted to the resolved project `outputs/` directory):
-
-```powershell
-.\.venv\Scripts\python.exe -m datastack.replay --unpaced --max-events 100 --format json --output outputs/replay_events.jsonl
-```
-
-### Milestone 4 (In Progress — Kafka Integration)
-- **Infrastructure (`docker-compose.yml`):** Single-node official `apache/kafka:3.9.0` in KRaft mode (no ZooKeeper, no UI), persistent volume `kafka_data`, auto topic creation disabled (`KAFKA_AUTO_CREATE_TOPICS_ENABLE=false`), host access bound to `127.0.0.1:9092`, internal listener `kafka:29092`, controller listener `CONTROLLER://kafka:9093`, health check included.
-- **Kafka Configuration (`datastack/kafka_config.py`):** Validated `KafkaConfig` with `broker.address.family="v4"` (avoiding Windows IPv6 `[::1]:9092` reconnect stalls), bounded timeouts (`[1.0, 300.0]` s), `enable.auto.commit=False`, `enable.auto.offset.store=False`, topic `datastack.transactions.v1` (`3` partitions, replication factor `1`), explicit topic creation, and config mismatch validation.
-- **Producer (`datastack/kafka_producer.py`):** Streams M3 `iter_replayed_events` with `event_id` as UTF-8 message key, `to_inference_payload()` JSON (excluding `Class`), `enable.idempotence=True`, `acks="all"`, `BufferError` backpressure retries, bounded `flush()` cleanup on exceptional shutdown/interruption, exact acknowledged `event_id` tracking, incomplete bounded-run detection, and partial summary reporting.
-- **Consumer (`datastack/kafka_consumer.py`):** Requires non-empty message keys matching canonical `event_id`, rejects duplicate JSON keys and ground-truth fields, fails fast without committing past invalid/error/duplicate messages, verifies synchronous commit `TopicPartition` errors before counting commits, provides order-independent `reconcile_event_identities`, and supports `--filter-run-id`, `--idle-timeout`, and graceful `close()`.
-- **Delivery/Ordering Guarantees & Limitations:** Single-node local broker (`replication_factor=1`) provides no fault tolerance or high availability. Producer idempotence prevents broker-level duplicate writes per producer session only—this is **not** end-to-end exactly-once delivery, and Kafka does **not** guarantee global ordering across 3 partitions (ordering is per partition key). Durable business persistence awaits PostgreSQL integration in M5.
-
-### Running Milestone 4 Kafka CLIs
-
-```powershell
-docker compose up -d kafka
-.\.venv\Scripts\python.exe -m datastack.kafka_config
-.\.venv\Scripts\python.exe -m datastack.kafka_producer --unpaced --max-events 100
-.\.venv\Scripts\python.exe -m datastack.kafka_consumer --group-id datastack-verify-run --max-events 100 --idle-timeout 15 --filter-run-id <replay_run_id>
-.\.venv\Scripts\python.exe -m pytest -q -m "not integration"
-.\.venv\Scripts\python.exe -m pytest -q -m integration
-```
+- **Dataset:** ULB / Worldline Credit Card Fraud Detection (`https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud`)
+- **Local Path (gitignored, immutable):** `data/raw/creditcard.csv` (`150,828,752` bytes)
+- **Local Reference SHA-256:** `76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89` *(local reference identity, not cryptographic publisher authentication)*
+- **Measured Counts:** `31` columns; `284,807` rows (`284,315` legitimate, `492` fraud, `0.172749%` prevalence); `1,081` informational duplicate numeric rows (not deduplicated).
+- **Licensing:** ODbL 1.0 & DbCL 1.0 reviewed (`2026-12-29`). Raw datasets, derived replay outputs, and restricted artifacts are kept strictly local (`redistribution_permitted=False` project policy). See [DATA_LICENSES.md](DATA_LICENSES.md).
 
 ---
 
-### Milestone 5 (Completed — PostgreSQL Persistence & Data Lineage)
-- **Infrastructure (`docker-compose.yml`, `.env.example`):** Added `postgres:16.6-alpine` bound strictly to loopback `127.0.0.1:${POSTGRES_PORT:-5433}:5432` (preserving existing host process on `5432` and existing `datastack-kafka` container/volume), named volume `postgres_data`, `pg_isready` health check, and env-only credentials (local `.env` gitignored).
-- **Schema & Migrations (`migrations/001_initial_schema.sql`, `migrations/002_lineage_dataset_integrity.sql`, `datastack/db.py`):** Normalized tables (`schema_migrations`, `datasets`, `replay_runs`, `transactions`, `transaction_labels`, `kafka_ingestion_lineage`) with composite FKs ensuring label-to-transaction and lineage-to-run/event dataset consistency, strict finiteness/`>= 0` CHECK constraints, no `class` column on `transactions`, UTC `TIMESTAMPTZ` columns, and single-read SHA-256 checksum-verified migrations detecting both modified and missing applied scripts.
-- **Kafka Persistence Consumer (`datastack/kafka_persistence.py`):** Dedicated group `datastack-pg-persist-v1`. Rejects filtered consumption (`--filter-run-id`) on normal persistence groups, enforces `IDLE` PostgreSQL connection state (preventing accidental savepoint nesting), persists canonical transaction + lineage atomically before synchronous Kafka offset commit, verifies commit errors, detects lineage conflicts (`event_id`, `dataset_sha256`, `replay_run_id`, UTC timestamp), and cleans up consumer resources even if `subscribe()` fails.
-- **Offline Label Import (`datastack/label_import.py`):** Imports binary `Class` directly from the checksum-verified source CSV into `transaction_labels`, explicitly skips/counts unmatched rows, and rolls back the entire transaction on conflict (`inserted_labels=0`, `attempted_inserts` reported accurately). Never publishes labels to Kafka.
+## Measured Model Performance (Chronological 70/15/15 Split)
 
-### Running Milestone 5 CLIs
+Split boundaries: `train=199,364` (`384` fraud), `validation=42,722` (`56` fraud), `test=42,721` (`52` fraud); `0` cross-split exact feature duplicates.
+
+| Model Family | Val AP | Test AP | Test ROC-AUC | Val Max-F1 Thr | Test Precision | Test Recall | Test F1 | Test CM (`TN/FP/FN/TP`) |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| Majority all-zero baseline | — | `0.0012` | `0.5000` | — | `0.0000` | `0.0000` | `0.0000` | `42669 / 0 / 52 / 0` |
+| `logistic_regression` (M6 reused) | `0.8394` | `0.7069` | `0.9772` | `0.999993` | `0.9429` | `0.6346` | `0.7586` | `42667 / 2 / 19 / 33` |
+| **`random_forest` (`rf_06`, Selected `champion` v2)** | **`0.8764`** | **`0.7803`** | **`0.9591`** | **`0.225616`** | **`0.8298`** | **`0.7500`** | **`0.7879`** | **`42661 / 8 / 13 / 39`** |
+| `xgboost` (`xgb_05`, CPU) | `0.8676` | `0.7621` | `0.9810` | `0.948498` | `0.7800` | `0.7500` | `0.7647` | `42658 / 11 / 13 / 39` |
+| `isolation_forest` (`if_04`, label-free) | `0.0396` | `0.0533` | `0.9396` | `0.064334` | `0.0870` | `0.5000` | `0.1481` | `42396 / 273 / 26 / 26` |
+
+### Explainability & Advisory Risk Policy (`m8-v1.0`, Validation-Only)
+- **TreeSHAP:** Local (`row=223619`) and global (`n=500`, `seed=42`, top features `V12`, `V14`, `V4`, `V11`, `V10`) explanations with verified additivity (`max residual = 1.228e-13 <= 1e-6`).
+- **3-Tier Policy (`m8-v1.0`):** `L=0.059700642980824024`, `H=0.14545796133835204` → `HIGH` precision **`81.03%`** (target `>= 80%`), combined alert rate **`3.86 / 1,000`** (`165 / 42,722`, target `<= 5 / 1,000`), combined recall **`91.07%`** (`51 / 56`), missed in `LOW`: **`5`**.
+- **Historical Drift (`schema 1.1`):** 5 validation windows (`42,722` tx vs `train` reference), `score_PSI` **`0.0418`–`0.0596`** (all `< 0.10`), `165` combined alerts (exact match with M8).
+
+---
+
+## Measured Local System Benchmarks (M14, Genuine Data)
+
+Hardware: Windows 11 / AMD64 (16 logical CPUs), Python `3.11.0`, Docker Desktop single-node stack. Full machine-readable evidence resides locally under gitignored `artifacts/m14/`. *(Client-observed latencies include HTTP/JSON/auth/proxy overhead — not pure model execution time.)*
+
+### 1. Isolated Kafka & PostgreSQL (`1,000` events × 3 reps; `public` table counts `100/100/215` unchanged)
+- **Kafka producer (`acks=all`, idempotent):** **`1,832 – 2,122 events/s`** (`0.47 – 0.55s`)
+- **PostgreSQL single-event persist:** **`66.1 – 67.0 events/s`** (~`15 ms` fsync commit per event)
+- **End-to-end (produce → consume → DB commit-before-offset → sync Kafka commit):** **`54.3 – 55.4 events/s`** (`18.1 – 18.4s`, `reconciled=true`)
+- **Idempotent replay (`1,000` existing rows, new `replay_run_id`):** `0` inserted, `1,000` existing identical, `1,000` new lineage (`49.4 events/s`)
+- *Note:* `public` row counts matched before and after (`100/100/215`); counts alone do not prove complete row content integrity. `10,000` and `50,000` × 3 fresh-insert Kafka+PG workloads were **not** executed in this session due to per-message fsync duration (~`54 min` projected for 150k single-event sync commits).
+
+### 2. Local ML Inference & TreeSHAP (`random_forest.joblib`, `n=3` reps, 15/15 artifacts unchanged)
+- **Model load:** `170.9 – 282.6 ms` | **TreeExplainer init:** `2,891.1 ms` (cold), `38.1 – 40.3 ms` (warm)
+- **Single-record `predict_proba` + policy (`n=1,000 × 3`):** p50 `76.5 – 85.2 ms`, p95 `102.1 – 122.6 ms`, p99 `126.2 – 130.6 ms`, **`11.1 – 11.8 records/s`**
+- **Batch `predict_proba` + policy:** `batch_1`: `9.7 rps` | `batch_10`: `82.3 rps` | `batch_100`: `931.7 rps` | **`batch_1000`: `7,590.6 – 7,805.1 records/s` (`0.13 ms/rec`)**
+- **Single-record TreeSHAP (`n=100 × 3`):** p50 `138.9 – 140.0 ms`, p95 `152.7 – 152.8 ms`, p99 `156.4 – 159.3 ms`, **`7.14 – 7.17 explanations/s`**, `max residual = 1.224e-13`
+
+### 3. Containerized API & Nginx Concurrency (`c=1, 5, 10, 20`; `3` reps; `1,000` ordinary / `100` SHAP)
+- **Total measured HTTP requests:** **`146,400`** → **`128,451` HTTP `200`** (`120,000` successful `GET`s + `8,451` successful `POST`s), **`17,948` HTTP `503`** (expected backpressure from `DATASTACK_MAX_CONCURRENT_INFERENCE=4`; **never** counted as success), and **`1` timeout**.
+- **Direct `/health`:** **`169.6–406.1 rps`** (p50 `4.6 ms` @ `c=1`, `47.9 ms` @ `c=20`, `0` errors)
+- **Direct `/api/v1/transactions?page=1&page_size=20`:** `88–125 rps` (p50 `10.7 ms` @ `c=1`, `175.3 ms` @ `c=20`, `0` errors)
+- **Direct `POST /api/v1/predict` (`c=1`):** `3,000/3,000` `200 OK`, p50 `126.2 ms`, p95 `151.4 ms`, `4.6–7.9 rps` *(at `c=5/10/20`, `DATASTACK_MAX_CONCURRENT_INFERENCE=4` fast-failed excess load with `503 SERVICE_OVERLOADED`)*
+- **Direct `POST /api/v1/explain` (`c=1`):** `300/300` `200 OK`, p50 `160.7 ms`, p95 `183.0 ms`, `6.1–6.6 rps`
+- **Nginx-proxied (`127.0.0.1:8080`):** `/health` `147–342 rps` (p50 `6.3 ms` @ `c=1`), `/transactions` `75–133 rps` (p50 `12.5 ms` @ `c=1`), `/predict` (`c=1`) `2,999/3,000` `200 OK` (1 timeout, p50 `127.9 ms`), `/explain` (`c=1`) `300/300` `200 OK` (p50 `161.7 ms`).
+- *Percentile note:* Recorded latency percentiles include HTTP responses (including fast-failed `503` responses where applicable). Any cross-repetition averages are means of per-repetition summaries, **not** pooled latency percentiles.
+
+### 4. Sampled Container Resource Usage (`docker stats`, `2s` interval, `479` API-benchmark snapshots)
+- `datastack-api` (`2.52 GB` image): idle `0.27%` / `331.8 MiB` → benchmark mean `110.0%` (sampled max `171.4%` of 2 CPUs), mean `343.2 MiB` (sampled max `360.6 MiB` of 2 GiB)
+- `datastack-frontend` (`108 MB` image): idle `0.00%` / `17.8 MiB` → benchmark mean `2.0%` (sampled max `22.6%`), mean `18.2 MiB` (sampled max `23.8 MiB` of 256 MiB)
+- `datastack-kafka` (`627 MB`), `datastack-postgres` (`394 MB`), `datastack-prometheus` (`407 MB`), `datastack-grafana` (`646 MB`): healthy throughout; idle `0–4.6%` CPU. *(Sampled max ≠ true instantaneous peak.)*
+
+---
+
+## Dashboard Overview & Portfolio Materials
+
+All 9 Monospace Blueprint dashboard pages were verified live at `http://127.0.0.1:8080`: **Overview**, **Transactions**, **Fraud Investigation**, **AI Explainability**, **Model Performance**, **Model Registry**, **Drift Monitoring**, **Risk Policy**, and **System Health**. A genuine live screenshot is stored locally under gitignored `artifacts/m14/screenshots/system_health_live.png` pending publication rights review.
+
+- **60-Second Demo Script:** [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) *(no video recorded yet)*
+- **Portfolio, Resume & Interview Q&A:** [docs/PORTFOLIO.md](docs/PORTFOLIO.md)
+- **Draft Release Notes (`v1.0.0`):** [docs/RELEASE_NOTES_v1.0.0.md](docs/RELEASE_NOTES_v1.0.0.md)
+
+---
+
+## Quick Start (Local PowerShell)
+
+### Prerequisites (Local-Only, Not Committed to Git)
+- **Authorized dataset:** Place the genuine ULB/Worldline CSV at `data/raw/creditcard.csv` (verified local reference SHA-256 `76274b69...`; see [DATA_LICENSES.md](DATA_LICENSES.md)).
+- **Verified local artifacts:** Ensure the M6–M9 artifacts exist under `artifacts/` (`m6/`, `m7/`, `m8/`, `m9/mlflow/mlflow.db`, `m9/registry_verifications.json`). The API container mounts `./artifacts` read-only and fails closed if any verified artifact is missing or tampered.
+- **Secrets & environment variables (`.env`):** Copy `.env.example` to `.env` and populate strong random values for:
+  - PostgreSQL admin (`POSTGRES_USER`, `POSTGRES_PASSWORD`) — used for migrations only.
+  - Least-privilege DB roles (`POSTGRES_RO_USER` / `POSTGRES_RO_PASSWORD`, `POSTGRES_INGEST_USER` / `POSTGRES_INGEST_PASSWORD`).
+  - API & metrics tokens (`DATASTACK_API_KEY`, `DATASTACK_METRICS_TOKEN`, each ≥ 32 random characters).
+  - Grafana admin (`GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`).
+- **Prometheus bearer token file:** Create the gitignored read-only credential file `monitoring/prometheus/secrets/metrics_token` containing the exact `DATASTACK_METRICS_TOKEN` value (no trailing clutter).
 
 ```powershell
-Copy-Item .env.example .env  # set a strong local POSTGRES_PASSWORD
-docker compose up -d postgres
-.\.venv\Scripts\python.exe -m datastack.db status
+# 1. Create local env file and set strong random credentials (never commit .env)
+Copy-Item .env.example .env
+
+# 2. Start Kafka & PostgreSQL, apply migrations (including 003 least-privilege roles), and init topic
+docker compose up -d kafka postgres
 .\.venv\Scripts\python.exe -m datastack.db migrate
-.\.venv\Scripts\python.exe -m datastack.kafka_persistence --max-events 100 --filter-run-id <replay_run_id>
-.\.venv\Scripts\python.exe -m datastack.label_import --max-rows 100
-.\.venv\Scripts\python.exe -m datastack.db reconcile --replay-run-id <replay_run_id>
+.\.venv\Scripts\python.exe -m datastack.kafka_config
+# Provision datastack_ro_user & datastack_ingest_user login roles outside Git matching .env
+
+# 3. Ensure monitoring/prometheus/secrets/metrics_token matches DATASTACK_METRICS_TOKEN, then start monitoring
+docker compose up -d prometheus grafana
+
+# 4. Run containerized API, hardened Nginx frontend, and exporter
+docker compose --profile app up -d api frontend exporter
+
+# 5. Open http://127.0.0.1:8080 (frontend), :9090 (Prometheus), :3000 (Grafana)
 ```
 
 ---
 
-### Milestone 6 (Completed — Baseline Fraud Classification)
-- **Feature Contract (`datastack/ml_data.py`):** Exact ordered 30 features `("Time", "Amount", "V1".."V28")`; target `"Class"` and all metadata (`event_id`, `source_row_id`, `dataset_sha256`, `replay_run_id`, `processing_timestamp_utc`) strictly excluded.
-- **Chronological 70/15/15 Splitting:** No shuffling or random stratification; equal `Time` groups kept intact across boundaries (`train`: `199,364` / `384` fraud, `val`: `42,722` / `56` fraud, `test`: `42,721` / `52` fraud; `0` cross-split exact feature duplicates).
-- **Pipeline (`datastack/ml_baseline.py`):** `StandardScaler` + `LogisticRegression(class_weight="balanced", solver="lbfgs", C=1.0, max_iter=1000, random_state=42)` fitted exclusively on train (`converged=True`, `n_iter=37/1000`).
-- **Why Accuracy Alone Is Misleading & Why Chronological Splitting Matters:** On the held-out test split, an all-zero majority baseline achieves `99.88%` accuracy while detecting `0/52` fraud cases (`recall=0.0`, `F1=0.0`, `AP=0.0012`). Chronological splitting respects temporal ordering over the two-day window and prevents future-to-past leakage.
-- **Held-Out Test Results (uncalibrated experimental scores):**
-  - Default threshold `0.50`: AP=`0.7069`, PR-AUC (trapezoidal)=`0.7104`, ROC-AUC=`0.9772`, P=`0.0570`, R=`0.8269`, F1=`0.1067`, CM=`{tn: 41958, fp: 711, fn: 9, tp: 43}`.
-  - Frozen validation max-F1 threshold (`0.9999934276023924`): P=`0.9429`, R=`0.6346`, F1=`0.7586`, CM=`{tn: 42667, fp: 2, fn: 19, tp: 33}`.
-- **Trusted Artifact (`artifacts/m6/`, gitignored):** `baseline_logreg.joblib` SHA-256 `7cf7db2bb2ae45eb96666ce1cb0d77d1fbf04ee111aaec7d6123d11da06070b4`; checksum verified prior to `joblib.load`. Publication uses staged backup/rollback across the 3-file bundle (exception-based rollback only, not crash-safe; rollback failure and concurrent publication are not guaranteed to be recoverable) and rejects symlinked or Windows junction-redirected `artifacts/` paths.
+## Security, Testing & CI Status
 
-```powershell
-.\.venv\Scripts\python.exe -m datastack.ml_baseline train
-.\.venv\Scripts\python.exe -m datastack.ml_baseline verify-artifact
-```
+- **Remote GitHub Actions CI (`.github/workflows/ci.yml`):** **All 4 jobs passed** on M13 commit `01eae46` (`backend-tests`, `frontend-checks`, `docker-and-compose`, `security-scans`).
+- **Final Local Test Counts:** Backend **`224 passed, 2 skipped, 4 warnings in 178.87s`** (`pytest`); Frontend **`13 passed`** (`vitest`); **`237` total passing tests**. **`pip check` clean.** *(Final GitHub Actions verification and `v1.0.0` publication pending.)*
+- **Container Image Scans (Trivy `0.58.1`, DB `2026-12-31`):** `datastack-frontend:local`: **`0C / 0H / 0M / 0L`** (`TRIVY_FE_EXIT=0`). `datastack-api:local`: **`0C / 0H` fixable, `0` secrets** (`TRIVY_API_EXIT=0`); `0C / 54H / 115M / 72L` complete (unfixed Debian 13 OS packages).
+- **Dependency & Secret Audits:** `npm audit`: **`0` vulnerabilities**. Gitleaks `v8.21.2`: **`no leaks found`** (history + working tree). `scripts/ci_pip_audit.py`: **exit `0`** under the approved **90-day `pillow==13.0.0` exception (`GHSA-rr9w-vmjp-9cg9` / `CVE-2026-137940`, active `2026-12-31` → `2027-03-31`)**, retaining unfiltered findings and failing closed on expiry, version change, upstream fix, or any new advisory.
+- **Documentation & Governance:** [SPEC.md](SPEC.md), [ROADMAP.md](ROADMAP.md), [SECURITY.md](SECURITY.md), [DATA_LICENSES.md](DATA_LICENSES.md), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [LEARNING_LOG.md](LEARNING_LOG.md).
 
 ---
 
-### Milestone 7 (Completed — Comparative ML & Anomaly Detection)
-- **Approved New Dependency:** `xgboost==3.2.0` (`Apache-2.0`, CPU `tree_method="hist"`, `device="cpu"`, max `4` worker threads). No other direct dependencies added (`pip check` passed).
-- **Modules (`datastack/ml_models.py`, `datastack/ml_compare.py`):** Reuses the exact verified M6 chronological split (`train=199,364`, `val=42,722`, `test=42,721`; invariants enforced) and existing M6 `LogisticRegression` artifact (`7cf7db2bb2ae45eb96666ce1cb0d77d1fbf04ee111aaec7d6123d11da06070b4`, unchanged and not retrained).
-- **Final Reliability Safeguards:** SHA-256 verification of `comparison_curves.json` (`cab49b9f0d2af22d34ae06498ccd7e08968288cde4ba72ffaf2981475a0682b3`) alongside all 4 model checksums; exact expected bare filenames per family rejecting traversal/absolute paths/symlinks; M7 outputs restricted to validated `artifacts/m7`; losing candidates released promptly during search; duplicate/empty `config_id` rejection; pre-cast integer binary label validation and `[0.0, 1.0]` probability score enforcement (preserving unrestricted finite anomaly scores).
-- **Model Families & Bounded Validation-Only Search:**
-  - **Bagging (`RandomForestClassifier`, 6 configs):** Independent trees trained on bootstrapped subsets (`class_weight` `"balanced"` or `"balanced_subsample"`, `max_depth` 10–20, no `StandardScaler` needed). Selected `rf_06` (`Val AP=0.876412`).
-  - **Boosting (`XGBClassifier`, 6 configs):** Sequential residual-correcting trees (`scale_pos_weight=518.1771` from `train` only, early stopping on `validation` only, no `StandardScaler` needed). Selected `xgb_05` (`best_iteration=158`, `Val AP=0.867587`).
-  - **Unsupervised Anomaly Detection (`IsolationForest`, 4 configs):** Fitted strictly on `X_train` with zero labels or label weights (`contamination="auto"`). Scores transformed via `-decision_function(X)` (higher = more anomalous; native `> 0.0` matches `predict == -1`). Anomaly scores are **not** fraud probabilities. Selected `if_04` (`Val AP=0.039567`).
-- **Held-Out Test Comparison (Validation Max-F1 Thresholds; Overall Winner Selected by Validation AP Only: `random_forest`):**
-  - `logistic_regression` (M6 reused): Test AP=`0.706915`, PR-AUC(trap)=`0.710399`, ROC-AUC=`0.977236`, Thr=`0.999993`, P=`0.9429`, R=`0.6346`, F1=`0.7586`, CM=`{tn: 42667, fp: 2, fn: 19, tp: 33}`
-  - `random_forest` (`rf_06`, recommended): Val AP=`0.876412`, Test AP=`0.780262`, PR-AUC(trap)=`0.779950`, ROC-AUC=`0.959148`, Thr=`0.225616`, P=`0.8298`, R=`0.7500`, F1=`0.7879`, CM=`{tn: 42661, fp: 8, fn: 13, tp: 39}`
-  - `xgboost` (`xgb_05`): Test AP=`0.762143`, PR-AUC(trap)=`0.761851`, ROC-AUC=`0.981018`, Thr=`0.948498`, P=`0.7800`, R=`0.7500`, F1=`0.7647`, CM=`{tn: 42658, fp: 11, fn: 13, tp: 39}`
-  - `isolation_forest` (`if_04`, unsupervised): Test AP=`0.053276`, PR-AUC(trap)=`0.051153`, ROC-AUC=`0.939593`, Thr=`0.064334`, P=`0.0870`, R=`0.5000`, F1=`0.1481`, CM=`{tn: 42396, fp: 273, fn: 26, tp: 26}`
-  - Majority all-zero baseline: Acc=`0.998783`, AP=`0.001217`, PR-AUC(trap)=`0.500609` (illustrates why trapezoidal PR-AUC misleads on constant scores and why accuracy alone is misleading on imbalanced fraud data).
-- **Key Caveats:** M6 held-out test metrics were already known prior to M7 design (the test split is not a completely untouched blind dataset); historical two-day PCA features lack customer/merchant semantics; model scores are uncalibrated experimental outputs (and Isolation Forest scores are ranking signals, not probabilities); artifact checksums verify integrity against local metadata rather than cryptographic authenticity; multi-file bundle publication uses exception-based backup/rollback (not crash-safe).
+## Limitations (Explicitly Disclosed)
 
-```powershell
-.\.venv\Scripts\python.exe -m datastack.ml_compare train-compare
-.\.venv\Scripts\python.exe -m datastack.ml_compare show-results
-.\.venv\Scripts\python.exe -m datastack.ml_compare verify-artifacts
-```
+- **Historical replay, not live bank integration.** No real accounts, cards, currencies, or payment blocking.
+- **Anonymized PCA features (`V1`–`V28`)** prevent domain-semantic or causal interpretation.
+- **Uncalibrated scores** from `class_weight="balanced_subsample"` models are ranking signals, not true fraud probabilities.
+- **At-least-once Kafka delivery** with idempotent PostgreSQL persistence — **not** end-to-end exactly-once delivery.
+- **Local single-node infrastructure** (`RF=1`, single Uvicorn worker, static `X-API-Key`, no TLS inside containers, no HA).
+- **Not production-security-cleared:** `54` unfixed Debian 13 OS HIGHs in `datastack-api:local`; all 4 local infrastructure images (`kafka:3.9.0`, `postgres:16.6-alpine`, `prometheus:v2.55.1`, `grafana:11.3.1`) carry documented CVEs awaiting upgrade approval; `pillow==13.0.0` exception expires **`2027-03-31`**.
+- **Trivy AWS EC2 Rego policy parsing limitation** observed during remote config scanning (does not affect application runtime).
+- **Minor UI CSP notice:** 9 harmless browser console notices for Vite-inlined `data:font/woff2` fonts under strict `font-src 'self'`.
 
 ---
 
-### Milestone 8 (Completed — Explainability & Risk Policy)
-- **Approved New Dependency:** `shap==0.51.0` (`MIT`; transitive: `numba==0.68.1` `BSD-2-Clause`, `llvmlite==0.50.0` `BSD-2-Clause`, `slicer==0.0.8` `MIT`, `tqdm==4.70.2` `MPL-2.0 AND MIT`). Zero upgrades to existing packages (`pip check`: `No broken requirements found.`).
-- **Modules (`datastack/explainability.py`, `datastack/risk_policy.py`, `datastack/ml_risk.py`):** Reuses verified M7 Random Forest (`48ad00ab5b8fd2a1c5b5c4749c257ded46cea5db0d01eacae6e8ad2cb7bb8225`, preserved unchanged) confirming `Class=1` via `model.classes_`. M6/M7 models preserved without retraining.
-- **Final Reliability Safeguards:** `O(N log N)` threshold optimizer supporting empty-`MEDIUM` boundaries (`math.nextafter(H, -inf)`) with exact `Fraction` arithmetic and no tie splitting; partial-publication verification of retained artifacts against `m8_manifest.json` (checksum, symlinks/reparse points, and model/dataset identity); strict policy validation (supported versions/family/score type, UTC timestamp, strict integer `explained_class`, strict boolean flags, reconciled tier counts and derived metrics, cross-checked identities); `MAX_GLOBAL_SAMPLE_SIZE = 500` and complex-dtype rejection.
-- **TreeSHAP (`feature_perturbation="tree_path_dependent"`, `model_output="raw"` -> uncalibrated `predict_proba` space):**
-  - Local validation example (`source_row_id=223619`): score `0.926414`, base `0.500000`, residual `1.207e-13` (`additivity_verified=True`), top 5: `V14 (+0.11590)`, `V12 (+0.08175)`, `V10 (+0.07956)`, `V17 (+0.06750)`, `V11 (+0.05375)`.
-  - Global validation sample (`n=500`, `seed=42`, without replacement, `19.84s`, `max_resid=1.228e-13`, SHA-256 `d217e536594b64a0952a49f792bf521fb5a588737d0f1fb42aceafbcad26e0c7`, preserved unchanged): top 5 mean `|SHAP|`: `V12 (0.07330)`, `V14 (0.06106)`, `V4 (0.05728)`, `V11 (0.05621)`, `V10 (0.04093)`.
-- **Versioned Three-Tier Risk Policy (`artifacts/m8/risk_policy.json`, `f631eee6dc8624442b42452a3cbb09837d4749d241ea49847d4fc476993676d9`, `m8-v1.0`, validation-only):**
-  - Targets: `HIGH` precision `>= 0.80` (achieved **`81.03%`**), combined alert rate `<= 0.005` / `<= 213` alerts (achieved **`165 / 42722`**, **`3.86 per 1000`**). Both operational targets achieved.
-  - Thresholds: `L=0.059700642980824024`, `H=0.14545796133835204` (`LOW`: `42557` / `5` missed fraud; `MEDIUM`: `107` / `4` fraud; `HIGH`: `58` / `47` fraud; combined recall **`91.07%`**).
-- **Limitations:** Advisory recommendations only (`ALLOW_RECOMMENDATION`, `MANUAL_REVIEW`, `PRIORITY_ESCALATION`); uncalibrated model scores; validation-derived policy performance (separate from M7 binary threshold); SHAP explanations are not causal evidence; checksums rely on trusted local artifact metadata; bundle publication is not crash-safe.
+## License & Author
 
-```powershell
-.\.venv\Scripts\python.exe -m datastack.ml_risk build-all
-.\.venv\Scripts\python.exe -m datastack.ml_risk show-policy
-.\.venv\Scripts\python.exe -m datastack.ml_risk explain-one
-.\.venv\Scripts\python.exe -m datastack.ml_risk assess-risk
-.\.venv\Scripts\python.exe -m datastack.ml_risk verify-artifacts
-```
-
----
-
-### Milestone 9 (Completed — MLflow, Model Lifecycle & Drift Monitoring)
-- **Approved New Dependency:** `mlflow==3.19.0` (`Apache-2.0`; transitive highlights: `SQLAlchemy==2.1.10`, `alembic==1.20.1`, `skops==0.16.0`, `waitress==3.0.2`, `pyarrow==26.0.1`, `matplotlib==3.11.2`). `python-dateutil` resolved from `4.0.0` to `2.9.0.post0` due to `graphene<3,>=2.7.0`. `pip check`: `No broken requirements found.`.
-- **Modules:** `datastack/drift.py`, `datastack/ml_tracking.py`, `datastack/model_registry.py`, `datastack/ml_lifecycle.py`.
-- **Local MLflow Server (127.0.0.1:5000 only, SQLite backend, gitignored state under `artifacts/m9/mlflow/`):**
-  - Start UI/server: `.\.venv\Scripts\mlflow.exe server --backend-store-uri sqlite:///E:/DataStack/artifacts/m9/mlflow/mlflow.db --default-artifact-root file:///E:/DataStack/artifacts/m9/mlflow/mlruns --host 127.0.0.1 --port 5000`
-  - Health check: `Invoke-WebRequest http://127.0.0.1:5000/health` (stop with `Ctrl+C`).
-- **Idempotent Tracking & Alias-Based Registry:** 4 historical runs verified (`267` metrics, `63` params; M6-M8 model and policy identities preserved). Registry was rebuilt cleanly once to fix `pyfunc_predict_fn`/signature mismatches (updating run IDs while keeping exact version numbers: `datastack-fraud-classifier` v1 `logistic_regression`, **v2 `random_forest` champion**, v3 `xgboost`, and `datastack-anomaly-detector` v1 `isolation_forest`). Policy `m8-v1.0` verified; lifecycle `reconciled: true` (`0` unresolved operations).
-- **Historical Drift Report (`artifacts/m9/drift_report.json`, schema `1.1`, `709bfdc2236f492546a1b7dc19eb126ccbaff652cbbe568b4f45b0651431b946`):** `42,722` historical validation transactions across 5 windows vs `train` reference (`165` combined alerts matching M8; `score_PSI` `0.0418 -> 0.0596`, all `< 0.10` stable; includes `feature_bins`, `score_bins`, `ref_bin_counts`, `mon_bin_counts`, collapsed-quantile midpoint fallback, and per-window BH-FDR note).
-- **Final Safeguards & Limitations:** Trusted disk M8 policy verified on promotion/rollback/`RECOVERY_COMMITTED`; unknown alias-update exceptions leave `PENDING` unresolved for explicit recovery; `manifest.policy_version` cross-checked in `verify_m9_artifacts`. Limitations: trusted local artifact metadata, single-operator JSONL audit log (no distributed atomicity), and historical validation replay is not live production monitoring.
-
-```powershell
-.\.venv\Scripts\python.exe -m datastack.ml_lifecycle import-tracking
-.\.venv\Scripts\python.exe -m datastack.ml_lifecycle verify-tracking
-.\.venv\Scripts\python.exe -m datastack.ml_lifecycle list-registry
-.\.venv\Scripts\python.exe -m datastack.ml_lifecycle show-champion
-.\.venv\Scripts\python.exe -m datastack.ml_lifecycle reconcile
-.\.venv\Scripts\python.exe -m datastack.ml_lifecycle drift-summary
-.\.venv\Scripts\python.exe -m datastack.ml_lifecycle verify-artifacts
-```
-
----
-
-## Milestone 10 — Secure FastAPI Backend (Completed, Mentor Approved)
-
-- **Stack & Dependencies:** `fastapi==0.170.5`, `uvicorn==0.58.0`, `pydantic==2.14.4`, `psycopg-pool==3.3.4`, `httpx==0.29.0` (`httpcore==1.0.9`). Existing ML, Kafka, and PostgreSQL package versions preserved unchanged (`pip check: No broken requirements found.`).
-- **Architecture (`datastack/api/`):** Application factory (`create_app`) + FastAPI lifespan managing startup verification of the MLflow `champion` (`datastack-fraud-classifier` v2 `random_forest`, SHA-256 `48ad00ab...`, policy `m8-v1.0` SHA-256 `f631eee6...`, `TreeExplainer`), immutable `MonitoringService` startup snapshots for M7 metrics and M9 drift (explicit field allowlists, no filesystem paths), bounded `psycopg_pool.ConnectionPool` (`min=1, max=4, timeout=5.0`, `SET TRANSACTION READ ONLY`, partial-init cleanup, deterministic cross-dataset pagination), and `BoundedSemaphore` inference concurrency control. Startup snapshots are immutable; adopting a new champion or updated artifacts requires a controlled restart.
-- **Security Controls:** Constant-time `X-API-Key` header authentication (`>= 32` non-whitespace chars, fail-closed `503` if missing/weak), `/docs`/`/redoc`/`/openapi.json` disabled by default (`DATASTACK_ENABLE_DOCS=false`), strict CORS origin validation (non-wildcard), `MaxBodySizeMiddleware` (rejecting invalid/negative/duplicate `Content-Length` with `400` and pre-reading chunked bodies up to `max_body_bytes` with single `413`), strict Pydantic v2 `extra="forbid"` + `StrictFiniteFloat` (`OverflowError` guarded, `Class` forbidden), and sanitized `400`/`401`/`404`/`413`/`422`/`500`/`503` responses.
-- **Run & Verify Locally (PowerShell):**
-  - Generate an ephemeral key in memory (never commit `.env`): `$env:DATASTACK_API_KEY = [Convert]::ToHexString((1..24 | ForEach-Object { Get-Random -Maximum 256 }) -as [byte[]])` (or use `RandomNumberGenerator`), then start Uvicorn: `.\.venv\Scripts\python.exe -m datastack.api` (binds `127.0.0.1:8000`, `workers=1`).
-  - Health/readiness: `GET /health` (`200`), `GET /ready` (`200` when serving snapshot + PostgreSQL pool are ready).
-  - Protected endpoints (`X-API-Key`): `POST /api/v1/predict`, `POST /api/v1/explain`, `GET /api/v1/transactions`, `GET /api/v1/transactions/{event_id}`, `GET /api/v1/models/champion`, `GET /api/v1/models/metrics`, `GET /api/v1/drift`, `GET /api/v1/risk/policy`.
-- **Independent Verification Evidence (`2026-12-31`):** `201 passed, 2 skipped, 4 warnings in 171.42s` (historical observed full-suite runtime reduced from `1627.88s` to `171.42s`; not a controlled benchmark). Kafka and PostgreSQL healthy; `pip check: No broken requirements found.`; `git diff --check` passed; M6–M9 artifact identities preserved; M9 undefined `expected_m6_model_sha256` defect corrected with regression coverage; all M10 mentor corrections completed. Live Uvicorn (`127.0.0.1:8000`) + PostgreSQL (`127.0.0.1:5433`) verified: `/health` (`200`), `/ready` (`200`), unauthorized (`401`), genuine ULB validation row `source_row_id=223619` `POST /api/v1/predict` (`200`, `model_score=0.9264142310591734`, `score_abs_diff=0.0`, `HIGH` / `PRIORITY_ESCALATION`), `POST /api/v1/explain` (`200`, `additivity_verified=True`, `residual=1.2068124277675452e-13`, top feature `V14`), `GET /api/v1/transactions?page=1&page_size=5` (`200`, `total_count=100`, `persisted_predictions_available=False`), and `/models/champion`, `/models/metrics`, `/drift`, `/risk/policy` (`200`).
-
-## Milestone 13 — Security, Docker & CI (In Progress / Awaiting Mentor Review)
-
-- **Containers:** Multi-stage non-root `Dockerfile.backend` (`python:3.11.11-slim`, `USER datastack`) and `frontend/Dockerfile` (`node:24.1-alpine` → `nginx:1.27.4-alpine`, `USER nginx`) with runtime `envsubst` secret injection, fail-closed `entrypoint.sh`, exact allowlisted reverse proxy (`frontend/nginx/default.conf.template`), and security headers.
-- **Unified Compose (`docker-compose.yml --profile app`):** Preserves existing `kafka`, `postgres`, `prometheus`, and `grafana` services and volumes; adds `api` (`127.0.0.1:8000`), `frontend` (`127.0.0.1:8080`), and `exporter` (`127.0.0.1:9101`) with `no-new-privileges:true`, CPU/RAM limits, read-only mounts, and zero Docker socket mounts.
-- **Least-Privilege Roles & Hardening:** `migrations/003_least_privilege_roles.sql` defines idempotent `datastack_readonly` and `datastack_ingest` roles; `recovery_verify.py` disables inherited system HTTP proxies via `urllib.request.ProxyHandler({})` alongside `_NoRedirectHandler`.
-- **CI (`.github/workflows/ci.yml`):** Minimum permissions (`contents: read`), bounded timeouts, backend non-integration pytest, frontend `npm ci`/typecheck/Vitest/build/`npm audit`, Compose validation, Docker builds, Trivy, Gitleaks, and `pip-audit`.
-
----
-
-## Milestone 12 — Observability, Monitoring & Recovery (Completed, `51154dc`)
-
-- **Stack & Pinned Versions:** `prometheus-client==0.27.0` (`Apache-2.0 AND BSD-2-Clause`), `prom/prometheus:v2.55.1` (`127.0.0.1:9090`), `grafana/grafana:11.3.1` (`127.0.0.1:3000`).
-- **Metrics & Process-Lifetime Architecture:**
-  - **FastAPI (`datastack.api`):** Exposes `GET /metrics` protected by `X-API-Key` or `Authorization: Bearer $DATASTACK_METRICS_TOKEN` (`503` fail-closed if unconfigured). Tracks HTTP request counts/latency/errors/active requests by normalized route template (`route="/api/v1/transactions/{event_id}"`, `"unmatched"` for 404s) plus prediction/explanation durations and failures.
-  - **Exporter (`datastack.monitoring_collector`):** Live `once` probe or `serve` HTTP exporter (`127.0.0.1:9101`) measuring actual Kafka committed offsets vs high watermarks (`broker.address.family=v4`), PostgreSQL connectivity/query duration/canonical row counts, and reading atomic bounded CLI execution snapshots from `artifacts/m12/cli_metrics/*.json` (written by `audit`, `replay`, `kafka_producer`, `kafka_consumer`, `kafka_persistence`).
-  - **Structured Logging (`datastack.logging_utils`):** Single-line redacted JSON to `stderr` (preserving CLI `stdout` JSON contracts).
-- **Prometheus, Alerts & Grafana:** `monitoring/prometheus/prometheus.yml` (scrapes `datastack-api` `/metrics` using `authorization.credentials_file: /etc/prometheus/secrets/metrics_token` mounted read-only from gitignored `monitoring/prometheus/secrets/metrics_token`), `monitoring/prometheus/alerts.yml` (5 configurable local demonstration rules), and auto-provisioned Grafana dashboard `monitoring/grafana/dashboards/datastack_operations.json`. Operational monitoring is strictly distinct from M9 historical ML drift.
-- **Controlled Recovery CLI (`datastack.recovery_verify`):** `baseline` (non-disruptive), `replay-check`, and `full-disruptive --confirm-disruptive`.
-- **Verification Evidence (`2026-12-31`):** Independent verification: `209 passed, 2 skipped, 4 warnings`; all 4 Docker services (`kafka`, `postgres`, `prometheus`, `grafana`) healthy; all 3 Prometheus targets `UP`; API `/ready` and `/transactions` HTTP `200` after PostgreSQL recovery (`ReadOnlyTransactionRepository` lazy reconnect + `ConnectionPool.check_connection`); canonical transactions (`100`) and labels (`100`) unchanged, lineage increased to `215`. `pip check` clean; `docker compose config --quiet` valid; `promtool check rules` passed (`5 rules found`).
-
----
-
-## Milestone 11 — Frontend & Interactive Dashboard (Completed)
-
-- **Stack (`frontend/`, Node `v24.19.0`, npm `11.17.0`):** `react@19.3.1`, `react-dom@19.3.1`, `typescript@7.1.2` (strict), `vite@8.4.6`, `tailwindcss@4.3.5` (`@tailwindcss/vite@4.3.5`), `recharts@3.11.3`, `lucide-react@1.97.0`, `@tanstack/react-query@5.109.0`, bundled `@fontsource/jetbrains-mono@6.0.2` (`OFL-1.1`), `vitest@5.1.2`, `@testing-library/react@16.3.3`. `npm install` audit reported `0` vulnerabilities.
-- **Design & 9 Pages (Monospace Blueprint):** Enterprise `#F3F4F6` / `#FFFFFF` / `#111827` / `#E5E7EB` grayscale design with JetBrains Mono everywhere, abstract SVG blueprint patterns, 256px sidebar + 64px sticky header with module search + mobile drawer: **Overview**, **Transactions**, **Fraud Investigation**, **Model Performance**, **AI Explainability**, **Model Registry (Champion Registry Overview)**, **Drift Monitoring**, **Risk Policy**, and **System Health**.
-- **Secure Local Vite API Proxy (`frontend/server/proxy.ts`):** Binds to `127.0.0.1:5173`, restricts backend target to loopback (`http://127.0.0.1:8000`), allowlists exact required paths/methods/query params, rejects traversal and unknown routes (`403`/`405`), validates `Host`/`Origin`, strips client `X-API-Key`/`Authorization`/`Cookie`, injects server-side `DATASTACK_API_KEY` only on protected routes, and fails closed (`503`) if missing/weak. Zero `VITE_` secrets.
-- **Run Locally (PowerShell):**
-  - Copy `frontend/.env.example` to `frontend/.env` (gitignored) with the same `DATASTACK_API_KEY` as the running FastAPI backend, then run `npm --prefix frontend run dev` (`http://127.0.0.1:5173`).
-  - Checks: `npm --prefix frontend run typecheck`, `npm --prefix frontend test`, `npm --prefix frontend run build`.
-- **Verification Evidence (`2026-12-31`):** `tsc --noEmit` clean; Vitest `3 passed (13 tests) in 11.47s`; production build `2.36s`; live Vite proxy → FastAPI → PostgreSQL smoke test verified `/health` (`200`), `/ready` (`200`), `GET /api/v1/transactions` (`total_count=100`, row `#1` `c523a2fd...`), `POST /api/v1/predict` (`200`, `score=0.0002018005855474749`, `LOW`), `POST /api/v1/explain` (`200`, `additivity_verified=true`, `residual=1.2145709785138514e-13`), `/champion` (`v2`), `/models/metrics` (`200`), `/drift` (`5` windows), `/risk/policy` (`m8-v1.0`), blocked path (`403`), blocked method (`405`), and zero key leakage.
-
----
-
-## Repository Structure (Milestone 11)
-
-```text
-DataStack/
-├── datastack/
-│   ├── __init__.py
-│   ├── api/                  # Secure FastAPI backend (M10)
-│   │   ├── __init__.py
-│   │   ├── __main__.py
-│   │   ├── app.py
-│   │   ├── config.py
-│   │   ├── dependencies.py
-│   │   ├── inference.py
-│   │   ├── repositories.py
-│   │   ├── schemas.py
-│   │   ├── security.py
-│   │   └── routes/
-│   │       ├── __init__.py
-│   │       ├── health.py
-│   │       ├── models.py
-│   │       ├── monitoring.py
-│   │       ├── predictions.py
-│   │       └── transactions.py
-│   ├── audit.py              # Streaming quality audit & CLI (M2)
-│   ├── contracts.py          # Versioned contracts, identity & quarantine (M2)
-│   ├── db.py                 # PostgreSQL config, migrations, repository & CLI (M5)
-│   ├── explainability.py     # TreeSHAP local/global explainability (M8)
-│   ├── kafka_config.py       # Kafka config, topic init & readiness CLI (M4)
-│   ├── kafka_consumer.py     # Fail-fast verification consumer & reconciliation (M4)
-│   ├── kafka_persistence.py  # Atomic Kafka-to-PostgreSQL persistence consumer (M5)
-│   ├── kafka_producer.py     # Idempotent replay producer & callback accounting (M4)
-│   ├── label_import.py       # Offline ground-truth label import CLI (M5)
-│   ├── manifest.py           # Dataset manifest builder & CLI (M1)
-│   ├── ml_baseline.py        # Baseline LogisticRegression & artifact safety (M6)
-│   ├── ml_compare.py         # Comparative ML training, evaluation & CLI (M7)
-│   ├── ml_data.py            # Dataset validation, feature contract & 70/15/15 split (M6)
-│   ├── ml_models.py          # M7 model configs, builders & score evaluation
-│   ├── ml_risk.py            # M8 CLI & artifact bundle manager
-│   ├── replay.py             # Streaming historical replay engine & CLI (M3)
-│   └── risk_policy.py        # Three-tier risk policy & validation-only selector (M8)
-├── migrations/
-│   ├── 001_initial_schema.sql
-│   ├── 002_lineage_dataset_integrity.sql
-│   └── 003_least_privilege_roles.sql
-├── tests/
-│   ├── test_api.py
-│   ├── test_audit.py
-│   ├── test_contracts.py
-│   ├── test_db_and_persistence.py
-│   ├── test_explainability_and_policy.py
-│   ├── test_kafka.py
-│   ├── test_kafka_integration.py
-│   ├── test_manifest.py
-│   ├── test_ml_baseline.py
-│   ├── test_ml_compare.py
-│   ├── test_pg_kafka_integration.py
-│   ├── test_replay.py
-│   └── test_security_deployment.py
-├── .env.example              # Safe env var template (.env is gitignored)
-├── docker-compose.yml        # Local Kafka (9092) + PostgreSQL 16 (5433)
-├── requirements.lock         # Pinned runtime dependencies
-└── requirements-dev.lock     # Pinned full environment dependencies
-```
-
----
-
-## License
-
-Original source code in this repository is licensed under the **Apache License, Version 2.0** ([LICENSE](LICENSE)). Third-party development packages are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). External dataset terms are governed separately by their publisher; see [DATA_LICENSES.md](DATA_LICENSES.md).
+- **Author:** **Kartik Ingle** (`https://github.com/thekartikingle/DataStack`)
+- **Original Source Code License:** **Apache License, Version 2.0** ([LICENSE](LICENSE))
+- **Third-Party & Dataset Notices:** [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) · [DATA_LICENSES.md](DATA_LICENSES.md)

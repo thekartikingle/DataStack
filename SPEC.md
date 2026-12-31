@@ -2,7 +2,7 @@
 
 **Canonical Name:** DataStack
 **Product:** Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability
-**Status:** Milestones 1–12 Completed (**12/14 — 85.71%**; M1–M12 commits `4619631`..`51154dc`); **Milestone 13 — Security, Docker & CI: In Progress / Awaiting Mentor Review**.
+**Status:** **All 14 development milestones completed (`14/14 — 100%`)** (M1–M13 commits `4619631`..`01eae46`, all 4 M13 remote CI jobs passed; M14 mentor approved; `224 passed, 2 skipped, 4 warnings in 178.87s` backend, `13 passed` frontend, `237` total passing tests, `pip check` clean; final GitHub Actions verification and `v1.0.0` publication pending).
 **Important Evidence Boundary:** Unless explicitly marked as verified in the local environment, system architecture, downstream tools, pipeline components, and the 14-milestone roadmap below represent **proposed design specifications**, not implemented code or measured results.
 
 ---
@@ -36,7 +36,7 @@ Target operational capabilities:
 - **No Customer/Account Claims on Initial Dataset:** The candidate dataset lacks customer IDs, merchant names, locations, devices, or account histories; avoid customer-level credit decisions, account-level risk claims, or Redis customer-velocity checks on the initial dataset.
 
 ### 1.4 Non-Negotiable Engineering Rules
-1. **Build only the current milestone** (Milestones 1–12 completed; **Milestone 13 — Security, Docker & CI** In Progress / Awaiting Mentor Review; M14 out of scope).
+1. **Build only the current milestone** (All 14 development milestones completed — `14/14`, `100%`; M14 mentor approved; final GitHub Actions verification and `v1.0.0` publication pending).
 2. **Never invent data, labels, metrics, or results:** Do not fabricate financial transaction records (no PaySim/BAF synthetic data presented as historical fact). Every measured number must come from an actual repository script.
 3. **Chronological splitting:** Split datasets chronologically (respecting the two-day historical boundary).
 4. **Leakage prevention:** Fit preprocessing strictly on training data only.
@@ -137,8 +137,8 @@ Local inspection of `data/raw/creditcard.csv` (`2026-12-29`, verified by PowerSh
 | 10 | Secure FastAPI | Application factory + lifespan (`datastack.api`), `X-API-Key` constant-time auth (fail-closed if weak/missing), strict Pydantic v2 + overflow guard + chunked `413` / invalid `Content-Length` `400` middleware, bounded `psycopg_pool` read-only DB access with partial-init cleanup & deterministic pagination, verified MLflow `champion` (`random_forest v2`) + `TreeExplainer` + immutable `m8-v1.0` policy + cached M7/M9 monitoring snapshots, M9 `expected_m6_model_sha256` fix, `201 passed, 2 skipped, 4 warnings in 171.42s`, `pip check` & `git diff --check` clean | Completed (mentor approved) |
 | 11 | Financial intelligence frontend | React 19 + TypeScript (strict) + Vite 8 + Tailwind CSS 4 + Recharts + Lucide + TanStack Query Monospace Blueprint dashboard (`frontend/`), 9 pages, bundled JetBrains Mono (`OFL-1.1`), strict allowlisted loopback Vite API proxy with server-side `X-API-Key` injection, `tsc --noEmit` clean, `13 passed` Vitest/RTL tests, production build `2.36s`, live proxy smoke test passed | Completed (`860ba37`) |
 | 12 | Observability and failure recovery | `prometheus-client==0.27.0`, structured JSON logging (`datastack.logging_utils`), centralized metrics + authenticated `/metrics`, live Kafka lag + PG + CLI snapshot exporter (`9101`), `prom/prometheus:v2.55.1` (`9090`), `grafana/grafana:11.3.1` (`3000`), 5 alert rules, `datastack.recovery_verify`, DB recovery fix, `210 passed, 2 skipped, 4 warnings` | Completed (`51154dc`) |
-| 13 | Security, Docker and CI/CD | Multi-stage non-root `Dockerfile.backend` & `frontend/Dockerfile` (Nginx hardened reverse proxy), unified `docker-compose.yml` `--profile app`, `migrations/003_least_privilege_roles.sql`, `recovery_verify` system-proxy bypass, `.github/workflows/ci.yml` (`pip-audit`, `npm audit`, Trivy, Gitleaks, tests, builds) | In Progress / Awaiting Mentor Review |
-| 14 | Benchmarking and portfolio delivery | Measured performance/ML/recovery report, ADRs, README, 60s demo, optional licensed static showcase | Planned |
+| 13 | Security, Docker and CI/CD | Digest-pinned patched non-root `Dockerfile.backend` (`python:3.11.18-slim` Debian `13.8`, `TRIVY_API_EXIT=0`, `0C/0H` fixable, `0C/54H` unfixed) & `frontend/Dockerfile` (`nginx:1.30.9-alpine` Alpine `3.24.4`, `TRIVY_FE_EXIT=0`, `0/0/0/0`), `migrations/003_least_privilege_roles.sql`, `ci_pip_audit.py` (`pillow 13.0.0` 90-day exception -> `2027-03-31`), all 4 remote GitHub Actions CI jobs passed | Completed (`01eae46`) |
+| 14 | Benchmarking and portfolio delivery | `datastack.benchmarks`, genuine ML/SHAP & API/Nginx (`146,400` req: `128,451` `200`, `17,948` `503`, `1` timeout) & isolated Kafka/PG (`1,000 × 3` fresh + replay; `public` counts `100/100/215` unchanged; `10k`/`50k` unexecuted), `224 passed, 2 skipped, 4 warnings in 178.87s` backend / `13 passed` frontend (`237` total), `pip check` clean, `docs/ARCHITECTURE.md`, `docs/DEMO_SCRIPT.md`, `docs/PORTFOLIO.md`, draft `docs/RELEASE_NOTES_v1.0.0.md`, `README.md` | Completed (mentor approved; final CI & `v1.0.0` publication pending) |
 
 ---
 
