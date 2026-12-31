@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import logging
+import time
 
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -22,7 +24,9 @@ from datastack.api.repositories import DatabaseUnavailableError, ReadOnlyTransac
 from datastack.api.routes import health, models, monitoring, predictions, transactions
 from datastack.api.security import MaxBodySizeMiddleware
 from datastack.explainability import ExplainabilityError
+from datastack.logging_utils import get_structured_logger, log_operational_event
 from datastack.manifest import ManifestError
+from datastack.metrics import DataStackMetrics
 from datastack.model_registry import LifecycleError
 from datastack.risk_policy import RiskPolicyError
 
@@ -33,17 +37,25 @@ def create_app(
     serving_service: ServingService | None = None,
     monitoring_service: MonitoringService | None = None,
     tx_repository: ReadOnlyTransactionRepository | None = None,
+    metrics: DataStackMetrics | None = None,
     load_champion_on_startup: bool = True,
     load_monitoring_on_startup: bool = True,
     open_db_pool_on_startup: bool = True,
 ) -> FastAPI:
     """Create the configured DataStack FastAPI application without side effects on import."""
     resolved_config = config if config is not None else ApiConfig.from_env()
+    resolved_metrics = metrics if metrics is not None else DataStackMetrics()
+    logger = get_structured_logger("datastack.api")
     resolved_serving = (
         serving_service
         if serving_service is not None
-        else ServingService(max_concurrent_inference=resolved_config.max_concurrent_inference)
+        else ServingService(
+            max_concurrent_inference=resolved_config.max_concurrent_inference,
+            metrics=resolved_metrics,
+        )
     )
+    if serving_service is not None and resolved_serving._metrics is None:
+        resolved_serving.set_metrics(resolved_metrics)
     resolved_monitoring = monitoring_service if monitoring_service is not None else MonitoringService()
     resolved_repo = (
         tx_repository
@@ -59,6 +71,7 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if load_champion_on_startup and not resolved_serving.is_ready:
+            t0 = time.monotonic()
             try:
                 snap = load_verified_champion_snapshot(
                     project_root=resolved_config.project_root,
@@ -66,8 +79,26 @@ def create_app(
                     tracking_uri=resolved_config.tracking_uri,
                 )
                 resolved_serving.set_snapshot(snap)
+                log_operational_event(
+                    logger,
+                    logging.INFO,
+                    component="api.lifespan",
+                    operation="load_champion",
+                    outcome="success",
+                    message=f"Loaded champion {snap.model_family} v{snap.registry_version}.",
+                    duration_seconds=time.monotonic() - t0,
+                )
             except Exception as exc:
                 resolved_serving.set_unavailable(exc)
+                log_operational_event(
+                    logger,
+                    logging.ERROR,
+                    component="api.lifespan",
+                    operation="load_champion",
+                    outcome="failure",
+                    message=f"Champion startup verification failed: {type(exc).__name__}.",
+                    duration_seconds=time.monotonic() - t0,
+                )
 
         if load_monitoring_on_startup and not (
             resolved_monitoring.metrics_ready and resolved_monitoring.drift_ready
@@ -81,15 +112,42 @@ def create_app(
             )
 
         if open_db_pool_on_startup:
+            t_db = time.monotonic()
             try:
                 resolved_repo.open()
-            except Exception:
-                # Readiness endpoint reports database_ready=False cleanly (HTTP 503).
-                pass
+                resolved_metrics.pg_connectivity_up.set(1.0)
+                log_operational_event(
+                    logger,
+                    logging.INFO,
+                    component="api.lifespan",
+                    operation="open_db_pool",
+                    outcome="success",
+                    message="PostgreSQL connection pool opened.",
+                    duration_seconds=time.monotonic() - t_db,
+                )
+            except Exception as exc:
+                resolved_metrics.pg_connectivity_up.set(0.0)
+                log_operational_event(
+                    logger,
+                    logging.WARNING,
+                    component="api.lifespan",
+                    operation="open_db_pool",
+                    outcome="failure",
+                    message=f"PostgreSQL pool unavailable at startup: {type(exc).__name__}.",
+                    duration_seconds=time.monotonic() - t_db,
+                )
         try:
             yield
         finally:
             resolved_repo.close()
+            log_operational_event(
+                logger,
+                logging.INFO,
+                component="api.lifespan",
+                operation="shutdown",
+                outcome="success",
+                message="API shutdown completed and DB pool closed.",
+            )
 
     docs_url = "/docs" if resolved_config.enable_docs else None
     redoc_url = "/redoc" if resolved_config.enable_docs else None
@@ -108,6 +166,39 @@ def create_app(
     app.state.serving_service = resolved_serving
     app.state.monitoring_service = resolved_monitoring
     app.state.tx_repository = resolved_repo
+    app.state.metrics = resolved_metrics
+
+    @app.middleware("http")
+    async def _prometheus_http_middleware(request: Request, call_next):
+        resolved_metrics.http_active_requests.inc()
+        start = time.monotonic()
+        status_code = 500
+        try:
+            response = await call_next(request)
+            status_code = int(response.status_code)
+            return response
+        finally:
+            duration = time.monotonic() - start
+            resolved_metrics.http_active_requests.dec()
+            route_obj = request.scope.get("route")
+            route_label = str(getattr(route_obj, "path", "unmatched"))
+            method_label = request.method.upper()
+            status_label = str(status_code)
+            resolved_metrics.http_requests_total.labels(
+                method=method_label,
+                route=route_label,
+                status_code=status_label,
+            ).inc()
+            resolved_metrics.http_request_duration_seconds.labels(
+                method=method_label,
+                route=route_label,
+            ).observe(duration)
+            if status_code >= 400:
+                resolved_metrics.http_error_responses_total.labels(
+                    method=method_label,
+                    route=route_label,
+                    status_code=status_label,
+                ).inc()
 
     app.add_middleware(
         CORSMiddleware,

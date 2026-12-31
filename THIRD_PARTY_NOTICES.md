@@ -15,6 +15,7 @@ This file records third-party software packages actually installed in the local 
 | `fastapi` | `0.170.5` | Runtime (M10 REST API framework) | `MIT` |
 | `uvicorn` | `0.58.0` | Runtime (M10 ASGI server) | `BSD-3-Clause` |
 | `pydantic` | `2.14.4` | Runtime (M10 request/response validation) | `MIT` |
+| `prometheus-client` | `0.27.0` | Runtime (M12 Prometheus metrics & exposition) | `Apache-2.0 AND BSD-2-Clause` |
 | `scikit-learn` | `1.9.1` | Runtime (M6 baseline ML pipeline) | `BSD-3-Clause` |
 | `pandas` | `2.3.3` | Runtime (M6 tabular data loading) | `BSD-3-Clause` |
 | `numpy` | `2.4.6` | Runtime (M6 numerical arrays) | `BSD-3-Clause` |
@@ -64,6 +65,8 @@ Pinned lock files: [requirements.lock](requirements.lock) (runtime) and [require
 |---|---|---|---|
 | `apache/kafka` | `3.9.0` | `Apache-2.0` | Single-node KRaft local broker (`127.0.0.1:9092`) |
 | `postgres` | `16.6-alpine` | `PostgreSQL License` | Local PostgreSQL 16 service (`127.0.0.1:5433`, named volume `postgres_data`) |
+| `prom/prometheus` | `v2.55.1` | `Apache-2.0` | Local Prometheus server (`127.0.0.1:9090`, volume `prometheus_data`) |
+| `grafana/grafana` | `11.3.1` | `AGPL-3.0` | Local Grafana UI & provisioned dashboards (`127.0.0.1:3000`, volume `grafana_data`) |
 
 ---
 

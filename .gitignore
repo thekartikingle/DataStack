@@ -37,6 +37,7 @@ checkpoints/
 .env.*
 !.env.example
 secrets/
+monitoring/prometheus/secrets/
 *.pem
 *.key
 *.crt

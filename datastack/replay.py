@@ -440,7 +440,7 @@ def run_replay(
             temp_output_path.unlink(missing_ok=True)
 
     completed_at_utc = _format_utc(utc_now_fn())
-    return ReplaySummary(
+    summary = ReplaySummary(
         replay_schema_version="1.0",
         transaction_schema_version=TRANSACTION_SCHEMA_VERSION,
         replay_run_id=run_id,
@@ -465,6 +465,20 @@ def run_replay(
         completed_at_utc=completed_at_utc,
         output_path=output_path.as_posix() if output_path is not None else None,
     )
+
+    from datastack.metrics import write_cli_metric_snapshot
+
+    write_cli_metric_snapshot(
+        "replay",
+        {
+            "replay_run_id": run_id,
+            "total_inspected": counters.total_inspected,
+            "emitted_events": counters.emitted_events,
+            "rejected_records": counters.rejected_records,
+            "reconciled": reconciled,
+        },
+    )
+    return summary
 
 
 def format_replay_human(summary: ReplaySummary) -> str:

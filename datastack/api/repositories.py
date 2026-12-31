@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import threading
 from typing import Any
 
 from datastack.contracts import V_FEATURE_COLUMNS, validate_sha256
@@ -50,12 +51,13 @@ class ReadOnlyTransactionRepository:
         self._max_size = max_size
         self._pool_timeout = float(pool_timeout_seconds)
         self._pool: Any = None
+        self._pool_lock = threading.Lock()
 
-    def open(self) -> None:
+    def _open_locked(self) -> Any:
         if self._db_config is None:
             raise DatabaseUnavailableError("PostgreSQL configuration is unavailable.")
-        if self._pool is not None:
-            return
+        if self._pool is not None and not getattr(self._pool, "closed", False):
+            return self._pool
         from psycopg_pool import ConnectionPool
 
         cfg = self._db_config
@@ -68,6 +70,7 @@ class ReadOnlyTransactionRepository:
                 max_size=self._max_size,
                 timeout=self._pool_timeout,
                 open=False,
+                check=ConnectionPool.check_connection,
                 kwargs={
                     "host": cfg.host,
                     "port": cfg.port,
@@ -81,6 +84,7 @@ class ReadOnlyTransactionRepository:
             )
             pool.open(wait=True, timeout=self._pool_timeout)
             self._pool = pool
+            return pool
         except Exception as exc:
             self._pool = None
             if pool is not None:
@@ -92,17 +96,28 @@ class ReadOnlyTransactionRepository:
                 sanitize_db_error(exc, secret=self._db_config.password)
             ) from exc
 
-    def close(self) -> None:
+    def _ensure_open(self) -> Any:
         pool = self._pool
-        self._pool = None
+        if pool is not None and not getattr(pool, "closed", False):
+            return pool
+        with self._pool_lock:
+            return self._open_locked()
+
+    def open(self) -> None:
+        with self._pool_lock:
+            self._open_locked()
+
+    def close(self) -> None:
+        with self._pool_lock:
+            pool = self._pool
+            self._pool = None
         if pool is not None:
             pool.close(timeout=self._pool_timeout)
 
     def ping(self) -> bool:
-        if self._pool is None:
-            return False
         try:
-            with self._pool.connection(timeout=self._pool_timeout) as conn:
+            pool = self._ensure_open()
+            with pool.connection(timeout=self._pool_timeout) as conn:
                 with conn.cursor() as cur:
                     cur.execute("SELECT 1")
                     cur.fetchone()
@@ -110,6 +125,20 @@ class ReadOnlyTransactionRepository:
             return True
         except Exception:
             return False
+
+    def get_pool_stats(self) -> dict[str, int]:
+        """Return bounded psycopg_pool statistics where supported."""
+        if self._pool is None or not hasattr(self._pool, "get_stats"):
+            return {}
+        try:
+            raw = self._pool.get_stats()
+            return {
+                str(k): int(v)
+                for k, v in raw.items()
+                if k in ("pool_size", "pool_available", "requests_waiting") and isinstance(v, (int, float))
+            }
+        except Exception:
+            return {}
 
     def _row_to_dict(self, row: tuple[Any, ...]) -> dict[str, Any]:
         # Strictly exclude Class; map SQL v1..v28 back to canonical V1..V28.
@@ -137,11 +166,11 @@ class ReadOnlyTransactionRepository:
             raise ValueError(f"page must be an integer between 1 and {MAX_PAGE}.")
         if isinstance(page_size, bool) or not isinstance(page_size, int) or page_size < 1 or page_size > MAX_PAGE_SIZE:
             raise ValueError(f"page_size must be an integer between 1 and {MAX_PAGE_SIZE}.")
-        if self._pool is None or self._db_config is None:
-            raise DatabaseUnavailableError("PostgreSQL connection pool is unavailable.")
+        pool = self._ensure_open()
+        assert self._db_config is not None
         offset = (page - 1) * page_size
         try:
-            with self._pool.connection(timeout=self._pool_timeout) as conn:
+            with pool.connection(timeout=self._pool_timeout) as conn:
                 with conn.cursor() as cur:
                     cur.execute("SET TRANSACTION READ ONLY")
                     cur.execute("SELECT COUNT(*) FROM transactions")
@@ -172,10 +201,10 @@ class ReadOnlyTransactionRepository:
 
     def get_transaction(self, event_id: str) -> dict[str, Any] | None:
         normalized_id = validate_sha256(event_id)
-        if self._pool is None or self._db_config is None:
-            raise DatabaseUnavailableError("PostgreSQL connection pool is unavailable.")
+        pool = self._ensure_open()
+        assert self._db_config is not None
         try:
-            with self._pool.connection(timeout=self._pool_timeout) as conn:
+            with pool.connection(timeout=self._pool_timeout) as conn:
                 with conn.cursor() as cur:
                     cur.execute("SET TRANSACTION READ ONLY")
                     cur.execute(

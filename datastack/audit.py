@@ -307,7 +307,7 @@ def run_quality_audit(
         if not audit_committed and temp_quarantine_path is not None and temp_quarantine_path.exists():
             temp_quarantine_path.unlink(missing_ok=True)
 
-    return QualityAuditReport(
+    report = QualityAuditReport(
         audit_schema_version="1.0",
         transaction_schema_version=TRANSACTION_SCHEMA_VERSION,
         generated_at_utc=datetime.now(timezone.utc).isoformat(),
@@ -329,6 +329,18 @@ def run_quality_audit(
             quarantine_output_path.as_posix() if quarantine_output_path is not None else None
         ),
     )
+    from datastack.metrics import write_cli_metric_snapshot
+
+    write_cli_metric_snapshot(
+        "audit",
+        {
+            "total_inspected": total_inspected,
+            "valid_records": valid_records,
+            "rejected_records": rejected_records,
+            "reconciled": reconciled,
+        },
+    )
+    return report
 
 
 def format_audit_human(report: QualityAuditReport) -> str:

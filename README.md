@@ -2,8 +2,8 @@
 
 **Real-Time Financial Fraud & Risk Intelligence Platform with Data Reliability**
 
-> **Status:** Milestones 1–10 Completed (**10/14 — 71.43%**; M1–M10 commits `4619631`..`9bfec0c`); **Milestone 11 — Frontend & Interactive Dashboard: In Progress / Awaiting Mentor Review** (`tsc --noEmit` clean, `13 passed` Vitest/RTL tests in `11.47s`, `vite build` `2.36s`, `0` npm vulnerabilities, live Vite proxy → FastAPI → PostgreSQL smoke test passed).
-> **Scope Notice:** Milestones 1–11 (governance, manifest CLI, contracts, quarantine, quality audit, replay, KRaft Kafka, PostgreSQL 16 persistence, migrations, lineage, offline label import, M6 baseline, M7 comparative ML, M8 TreeSHAP + 3-tier risk policy, M9 MLflow + lifecycle + drift, M10 Secure FastAPI backend, and M11 Monospace Blueprint React dashboard) are implemented. Milestones 12–14 are not started yet.
+> **Status:** Milestones 1–11 Completed (**11/14 — 78.57%**; M1–M11 commits `4619631`..`860ba37`); **Milestone 12 — Observability, Monitoring & Recovery: In Progress / Awaiting Final Mentor Approval** (`207 passed, 2 skipped, 4 warnings in 206.07s`, `pip check` clean, `docker compose config` valid, live Kafka lag + PG + recovery baseline verified).
+> **Scope Notice:** Milestones 1–12 (including M12 Prometheus/Grafana observability, structured JSON logging, Kafka lag & PostgreSQL metrics, alert rules, and controlled recovery CLI) are implemented. Milestones 13–14 are not started yet.
 
 ---
 
@@ -246,7 +246,20 @@ docker compose up -d postgres
   - Protected endpoints (`X-API-Key`): `POST /api/v1/predict`, `POST /api/v1/explain`, `GET /api/v1/transactions`, `GET /api/v1/transactions/{event_id}`, `GET /api/v1/models/champion`, `GET /api/v1/models/metrics`, `GET /api/v1/drift`, `GET /api/v1/risk/policy`.
 - **Independent Verification Evidence (`2026-12-31`):** `201 passed, 2 skipped, 4 warnings in 171.42s` (historical observed full-suite runtime reduced from `1627.88s` to `171.42s`; not a controlled benchmark). Kafka and PostgreSQL healthy; `pip check: No broken requirements found.`; `git diff --check` passed; M6–M9 artifact identities preserved; M9 undefined `expected_m6_model_sha256` defect corrected with regression coverage; all M10 mentor corrections completed. Live Uvicorn (`127.0.0.1:8000`) + PostgreSQL (`127.0.0.1:5433`) verified: `/health` (`200`), `/ready` (`200`), unauthorized (`401`), genuine ULB validation row `source_row_id=223619` `POST /api/v1/predict` (`200`, `model_score=0.9264142310591734`, `score_abs_diff=0.0`, `HIGH` / `PRIORITY_ESCALATION`), `POST /api/v1/explain` (`200`, `additivity_verified=True`, `residual=1.2068124277675452e-13`, top feature `V14`), `GET /api/v1/transactions?page=1&page_size=5` (`200`, `total_count=100`, `persisted_predictions_available=False`), and `/models/champion`, `/models/metrics`, `/drift`, `/risk/policy` (`200`).
 
-## Milestone 11 — Frontend & Interactive Dashboard (In Progress / Awaiting Mentor Review)
+## Milestone 12 — Observability, Monitoring & Recovery (In Progress / Awaiting Final Mentor Approval)
+
+- **Stack & Pinned Versions:** `prometheus-client==0.27.0` (`Apache-2.0 AND BSD-2-Clause`), `prom/prometheus:v2.55.1` (`127.0.0.1:9090`), `grafana/grafana:11.3.1` (`127.0.0.1:3000`).
+- **Metrics & Process-Lifetime Architecture:**
+  - **FastAPI (`datastack.api`):** Exposes `GET /metrics` protected by `X-API-Key` or `Authorization: Bearer $DATASTACK_METRICS_TOKEN` (`503` fail-closed if unconfigured). Tracks HTTP request counts/latency/errors/active requests by normalized route template (`route="/api/v1/transactions/{event_id}"`, `"unmatched"` for 404s) plus prediction/explanation durations and failures.
+  - **Exporter (`datastack.monitoring_collector`):** Live `once` probe or `serve` HTTP exporter (`127.0.0.1:9101`) measuring actual Kafka committed offsets vs high watermarks (`broker.address.family=v4`), PostgreSQL connectivity/query duration/canonical row counts, and reading atomic bounded CLI execution snapshots from `artifacts/m12/cli_metrics/*.json` (written by `audit`, `replay`, `kafka_producer`, `kafka_consumer`, `kafka_persistence`).
+  - **Structured Logging (`datastack.logging_utils`):** Single-line redacted JSON to `stderr` (preserving CLI `stdout` JSON contracts).
+- **Prometheus, Alerts & Grafana:** `monitoring/prometheus/prometheus.yml` (scrapes `datastack-api` `/metrics` using `authorization.credentials_file: /etc/prometheus/secrets/metrics_token` mounted read-only from gitignored `monitoring/prometheus/secrets/metrics_token`), `monitoring/prometheus/alerts.yml` (5 configurable local demonstration rules), and auto-provisioned Grafana dashboard `monitoring/grafana/dashboards/datastack_operations.json`. Operational monitoring is strictly distinct from M9 historical ML drift.
+- **Controlled Recovery CLI (`datastack.recovery_verify`):** `baseline` (non-disruptive), `replay-check`, and `full-disruptive --confirm-disruptive`.
+- **Verification Evidence (`2026-12-31`):** Independent verification: `209 passed, 2 skipped, 4 warnings`; all 4 Docker services (`kafka`, `postgres`, `prometheus`, `grafana`) healthy; all 3 Prometheus targets `UP`; API `/ready` and `/transactions` HTTP `200` after PostgreSQL recovery (`ReadOnlyTransactionRepository` lazy reconnect + `ConnectionPool.check_connection`); canonical transactions (`100`) and labels (`100`) unchanged, lineage increased to `215`. `pip check` clean; `docker compose config --quiet` valid; `promtool check rules` passed (`5 rules found`).
+
+---
+
+## Milestone 11 — Frontend & Interactive Dashboard (Completed)
 
 - **Stack (`frontend/`, Node `v24.19.0`, npm `11.17.0`):** `react@19.3.1`, `react-dom@19.3.1`, `typescript@7.1.2` (strict), `vite@8.4.6`, `tailwindcss@4.3.5` (`@tailwindcss/vite@4.3.5`), `recharts@3.11.3`, `lucide-react@1.97.0`, `@tanstack/react-query@5.109.0`, bundled `@fontsource/jetbrains-mono@6.0.2` (`OFL-1.1`), `vitest@5.1.2`, `@testing-library/react@16.3.3`. `npm install` audit reported `0` vulnerabilities.
 - **Design & 9 Pages (Monospace Blueprint):** Enterprise `#F3F4F6` / `#FFFFFF` / `#111827` / `#E5E7EB` grayscale design with JetBrains Mono everywhere, abstract SVG blueprint patterns, 256px sidebar + 64px sticky header with module search + mobile drawer: **Overview**, **Transactions**, **Fraud Investigation**, **Model Performance**, **AI Explainability**, **Model Registry (Champion Registry Overview)**, **Drift Monitoring**, **Risk Policy**, and **System Health**.

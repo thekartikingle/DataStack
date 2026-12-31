@@ -1,0 +1,58 @@
+groups:
+  - name: datastack_operational_alerts
+    # Configurable local demonstration defaults (NOT validated production SLOs).
+    rules:
+      - alert: DataStackTargetDown
+        expr: up{job=~"datastack-exporter|datastack-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "DataStack monitoring target {{ $labels.job }} is unreachable"
+          description: "Prometheus failed to scrape {{ $labels.job }} ({{ $labels.instance }}) for 1 minute."
+
+      - alert: DataStackApiHighErrorRate
+        expr: >
+          (
+            sum(rate(datastack_http_error_responses_total{job="datastack-api",route!="/metrics",status_code=~"5.."}[5m]))
+            / clamp_min(sum(rate(datastack_http_requests_total{job="datastack-api",route!="/metrics"}[5m])), 0.001)
+          ) > 0.05
+          and sum(increase(datastack_http_requests_total{job="datastack-api",route!="/metrics"}[5m])) >= 20
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated DataStack API 5xx error rate (>5% over 5m, min 20 requests)"
+          description: "5xx error ratio exceeded local demonstration threshold of 5% (excluding /metrics scrapes)."
+
+      - alert: DataStackApiHighLatencyP95
+        expr: >
+          histogram_quantile(
+            0.95,
+            sum(rate(datastack_http_request_duration_seconds_bucket{job="datastack-api",route!="/metrics"}[5m])) by (le)
+          ) > 1.0
+          and sum(increase(datastack_http_request_duration_seconds_count{job="datastack-api",route!="/metrics"}[5m])) >= 10
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated DataStack API p95 latency (>1.0s over 5m, min 10 requests)"
+          description: "API p95 request duration exceeded local demonstration threshold of 1.0s (excluding /metrics scrapes)."
+
+      - alert: DataStackKafkaConsumerLagHigh
+        expr: sum(datastack_kafka_consumer_lag{job="datastack-exporter"}) by (topic, consumer_group) > 500
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Kafka consumer lag high for {{ $labels.topic }} / {{ $labels.consumer_group }}"
+          description: "Observed consumer lag exceeded 500 messages for 2 minutes."
+
+      - alert: DataStackPostgresConnectivityDown
+        expr: datastack_postgres_connectivity_up{job="datastack-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL connectivity check failed"
+          description: "datastack_postgres_connectivity_up (datastack-exporter) has been 0 for 1 minute."

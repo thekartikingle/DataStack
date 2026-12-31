@@ -30,6 +30,34 @@ def verify_api_key_header(request: Request, config: ApiConfig) -> None:
         )
 
 
+def verify_metrics_access(request: Request, config: ApiConfig) -> None:
+    """Protect /metrics with X-API-Key or Bearer DATASTACK_METRICS_TOKEN (fail-closed)."""
+    from fastapi import HTTPException
+
+    api_ok = is_valid_api_key(config.api_key)
+    tok_ok = is_valid_api_key(config.metrics_token)
+    if not api_ok and not tok_ok:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Monitoring endpoint authentication is not configured.",
+        )
+
+    provided_key = request.headers.get("X-API-Key")
+    if api_ok and provided_key and hmac.compare_digest(provided_key.encode("utf-8"), config.api_key.encode("utf-8")):  # type: ignore[union-attr]
+        return
+
+    auth_hdr = request.headers.get("Authorization")
+    if tok_ok and auth_hdr and auth_hdr.startswith("Bearer "):
+        token = auth_hdr[7:].strip()
+        if token and hmac.compare_digest(token.encode("utf-8"), config.metrics_token.encode("utf-8")):  # type: ignore[union-attr]
+            return
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Missing or invalid monitoring credentials.",
+    )
+
+
 def _extract_content_length(headers: list[tuple[bytes, bytes]]) -> int | None:
     """Return validated non-negative Content-Length, or raise ValueError if malformed/duplicate."""
     values = [value for key, value in headers if key.lower() == b"content-length"]

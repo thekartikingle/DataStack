@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+import logging
 import math
 import shutil
 import threading
+import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,7 +20,9 @@ from datastack.explainability import (
     explain_single_transaction,
     find_fraud_class_index,
 )
+from datastack.logging_utils import get_structured_logger, log_operational_event
 from datastack.manifest import compute_sha256
+from datastack.metrics import DataStackMetrics
 from datastack.ml_compare import RESULTS_FILENAME, verify_m7_artifacts
 from datastack.ml_data import MODEL_FEATURE_COLUMNS, validate_inference_features
 from datastack.ml_lifecycle import DRIFT_REPORT_FILENAME, verify_m9_artifacts
@@ -235,11 +239,21 @@ def load_verified_champion_snapshot(
 class ServingService:
     """Thread-safe, concurrency-bounded wrapper around the startup ServingSnapshot."""
 
-    def __init__(self, *, max_concurrent_inference: int = 4) -> None:
+    def __init__(
+        self,
+        *,
+        max_concurrent_inference: int = 4,
+        metrics: DataStackMetrics | None = None,
+    ) -> None:
         self._snapshot: ServingSnapshot | None = None
         self._startup_error: str | None = None
         self._semaphore = threading.BoundedSemaphore(value=max_concurrent_inference)
         self._predict_lock = threading.Lock()
+        self._metrics = metrics
+        self._logger = get_structured_logger("datastack.api.inference")
+
+    def set_metrics(self, metrics: DataStackMetrics) -> None:
+        self._metrics = metrics
 
     @property
     def is_ready(self) -> bool:
@@ -272,77 +286,117 @@ class ServingService:
         return out
 
     def predict(self, features: Mapping[str, object]) -> dict[str, Any]:
-        snap = self.require_snapshot()
-        X_row = validate_inference_features(features)
-        if not self._semaphore.acquire(blocking=False):
-            raise ServiceOverloadedError("Inference capacity limit reached; retry shortly.")
+        start = time.monotonic()
         try:
-            with self._predict_lock:
-                probs = snap.model.predict_proba(X_row)
-                score = float(probs[0, snap.fraud_class_index])
-            if not math.isfinite(score) or score < 0.0 or score > 1.0:
-                raise ServingUnavailableError("Model returned an invalid non-finite or out-of-range score.")
-            risk = classify_risk_score(
-                score,
-                lower_threshold=snap.lower_threshold,
-                upper_threshold=snap.upper_threshold,
+            snap = self.require_snapshot()
+            X_row = validate_inference_features(features)
+            if not self._semaphore.acquire(blocking=False):
+                raise ServiceOverloadedError("Inference capacity limit reached; retry shortly.")
+            try:
+                with self._predict_lock:
+                    probs = snap.model.predict_proba(X_row)
+                    score = float(probs[0, snap.fraud_class_index])
+                if not math.isfinite(score) or score < 0.0 or score > 1.0:
+                    raise ServingUnavailableError("Model returned an invalid non-finite or out-of-range score.")
+                risk = classify_risk_score(
+                    score,
+                    lower_threshold=snap.lower_threshold,
+                    upper_threshold=snap.upper_threshold,
+                )
+                if self._metrics is not None:
+                    self._metrics.prediction_duration_seconds.observe(time.monotonic() - start)
+                return {
+                    "model_score": risk["model_score"],
+                    "score_type": snap.score_semantics,
+                    "calibrated": False,
+                    "risk_tier": risk["risk_tier"],
+                    "recommendation": risk["recommendation"],
+                    "advisory_only": True,
+                    "lower_threshold": risk["lower_threshold"],
+                    "upper_threshold": risk["upper_threshold"],
+                    "serving_identity": snap.identity_dict(),
+                    "disclaimer": (
+                        "Uncalibrated experimental model score; not a calibrated fraud probability. "
+                        "Advisory recommendation only; executes no financial actions."
+                    ),
+                }
+            finally:
+                self._semaphore.release()
+        except Exception as exc:
+            if self._metrics is not None:
+                self._metrics.inference_failures_total.labels(
+                    operation="predict",
+                    error_type=type(exc).__name__,
+                ).inc()
+            log_operational_event(
+                self._logger,
+                logging.ERROR,
+                component="api.inference",
+                operation="predict",
+                outcome="failure",
+                message=f"Prediction failed ({type(exc).__name__}).",
+                duration_seconds=time.monotonic() - start,
             )
-            return {
-                "model_score": risk["model_score"],
-                "score_type": snap.score_semantics,
-                "calibrated": False,
-                "risk_tier": risk["risk_tier"],
-                "recommendation": risk["recommendation"],
-                "advisory_only": True,
-                "lower_threshold": risk["lower_threshold"],
-                "upper_threshold": risk["upper_threshold"],
-                "serving_identity": snap.identity_dict(),
-                "disclaimer": (
-                    "Uncalibrated experimental model score; not a calibrated fraud probability. "
-                    "Advisory recommendation only; executes no financial actions."
-                ),
-            }
-        finally:
-            self._semaphore.release()
+            raise
 
     def explain(self, features: Mapping[str, object], *, top_k: int = 10) -> dict[str, Any]:
-        snap = self.require_snapshot()
-        X_row = validate_inference_features(features)
-        if not self._semaphore.acquire(blocking=False):
-            raise ServiceOverloadedError("Inference capacity limit reached; retry shortly.")
+        start = time.monotonic()
         try:
-            with self._predict_lock:
-                exp = explain_single_transaction(
-                    snap.model,
-                    X_row,
-                    model_id=f"{snap.registered_model}:v{snap.registry_version}",
-                    model_sha256=snap.model_sha256,
-                    explainer=snap.explainer,
-                    top_k=top_k,
-                    additivity_tolerance=DEFAULT_ADDITIVITY_TOLERANCE,
-                )
-            return {
-                "model_score": exp["fraud_class_model_score"],
-                "score_type": exp["score_type"],
-                "calibrated": False,
-                "explained_class": exp["explained_class"],
-                "shap_base_value": exp["shap_base_value"],
-                "sum_shap_contributions": exp["sum_shap_contributions"],
-                "reconstructed_score": exp["reconstructed_score"],
-                "additivity_residual": exp["additivity_residual"],
-                "additivity_tolerance": exp["additivity_tolerance"],
-                "additivity_verified": exp["additivity_verified"],
-                "explanation_method": exp["explanation_method"],
-                "feature_perturbation": exp["feature_perturbation"],
-                "model_output": exp["model_output"],
-                "shap_version": exp["shap_version"],
-                "contributions": exp["contributions"],
-                "top_features": exp["top_features"],
-                "serving_identity": snap.identity_dict(),
-                "interpretation_note": exp["interpretation_note"],
-            }
-        finally:
-            self._semaphore.release()
+            snap = self.require_snapshot()
+            X_row = validate_inference_features(features)
+            if not self._semaphore.acquire(blocking=False):
+                raise ServiceOverloadedError("Inference capacity limit reached; retry shortly.")
+            try:
+                with self._predict_lock:
+                    exp = explain_single_transaction(
+                        snap.model,
+                        X_row,
+                        model_id=f"{snap.registered_model}:v{snap.registry_version}",
+                        model_sha256=snap.model_sha256,
+                        explainer=snap.explainer,
+                        top_k=top_k,
+                        additivity_tolerance=DEFAULT_ADDITIVITY_TOLERANCE,
+                    )
+                if self._metrics is not None:
+                    self._metrics.explanation_duration_seconds.observe(time.monotonic() - start)
+                return {
+                    "model_score": exp["fraud_class_model_score"],
+                    "score_type": exp["score_type"],
+                    "calibrated": False,
+                    "explained_class": exp["explained_class"],
+                    "shap_base_value": exp["shap_base_value"],
+                    "sum_shap_contributions": exp["sum_shap_contributions"],
+                    "reconstructed_score": exp["reconstructed_score"],
+                    "additivity_residual": exp["additivity_residual"],
+                    "additivity_tolerance": exp["additivity_tolerance"],
+                    "additivity_verified": exp["additivity_verified"],
+                    "explanation_method": exp["explanation_method"],
+                    "feature_perturbation": exp["feature_perturbation"],
+                    "model_output": exp["model_output"],
+                    "shap_version": exp["shap_version"],
+                    "contributions": exp["contributions"],
+                    "top_features": exp["top_features"],
+                    "serving_identity": snap.identity_dict(),
+                    "interpretation_note": exp["interpretation_note"],
+                }
+            finally:
+                self._semaphore.release()
+        except Exception as exc:
+            if self._metrics is not None:
+                self._metrics.inference_failures_total.labels(
+                    operation="explain",
+                    error_type=type(exc).__name__,
+                ).inc()
+            log_operational_event(
+                self._logger,
+                logging.ERROR,
+                component="api.inference",
+                operation="explain",
+                outcome="failure",
+                message=f"Explanation failed ({type(exc).__name__}).",
+                duration_seconds=time.monotonic() - start,
+            )
+            raise
 
 
 def _build_metrics_payload(raw: dict[str, Any], *, verified_at_utc: str) -> dict[str, Any]:

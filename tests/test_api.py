@@ -512,6 +512,7 @@ def test_serving_unavailable_and_db_pool_cleanup_and_lifespan(tmp_path: Path):
     mock_conn = MagicMock()
     mock_conn.cursor.return_value.__enter__.return_value = mock_cur
     ok_pool = MagicMock()
+    ok_pool.closed = False
     ok_pool.connection.return_value.__enter__.return_value = mock_conn
     repo._pool = ok_pool
     repo.list_transactions(page=1, page_size=10)
@@ -701,4 +702,99 @@ def test_live_postgres_pool_read_transactions():
         assert one["event_id"] == first_id
         assert repo.get_transaction("0" * 64) is None
     finally:
+        repo.close()
+
+
+def test_database_readiness_recovery_without_api_restart(tmp_path: Path):
+    """Healthy -> unavailable -> recovered DB readiness and tx retrieval within one app lifecycle."""
+    from psycopg_pool import ConnectionPool
+
+    db_cfg = DatabaseConfig(host="127.0.0.1", port=5433, dbname="datastack", user="ds", password="secret")
+    repo = ReadOnlyTransactionRepository(db_cfg, min_size=1, max_size=2, pool_timeout_seconds=1.0)
+    svc = _make_lightweight_serving(prob=0.25, lower=0.1, upper=0.5)
+    cfg = ApiConfig(api_key=TEST_API_KEY, project_root=tmp_path)
+    app = create_app(
+        cfg,
+        serving_service=svc,
+        monitoring_service=_make_lightweight_monitoring(),
+        tx_repository=repo,
+        load_champion_on_startup=False,
+        load_monitoring_on_startup=False,
+        open_db_pool_on_startup=False,
+    )
+    client = TestClient(app, raise_server_exceptions=False)
+    hdrs = {"X-API-Key": TEST_API_KEY}
+
+    # Build a fake ConnectionPool that records kwargs (verifying check=ConnectionPool.check_connection)
+    created_kwargs: list[dict] = []
+    state = {"db_up": False}
+    fake_row = (
+        "a" * 64,
+        "b" * 64,
+        1,
+        "1.0",
+        0.0,
+        12.5,
+        *[0.0 for _ in V_FEATURE_COLUMNS],
+        "2026-12-30T00:00:00+00:00",
+    )
+
+    class _FakePool:
+        def __init__(self, **kwargs):
+            created_kwargs.append(kwargs)
+            self.closed = False
+
+        def open(self, wait=True, timeout=None):
+            if not state["db_up"]:
+                raise RuntimeError("db still down")
+
+        def close(self, timeout=None):
+            self.closed = True
+
+        def connection(self, timeout=None):
+            if not state["db_up"]:
+                raise RuntimeError("connection lost")
+            mock_cur = MagicMock()
+            mock_cur.fetchone.return_value = (1,)
+            mock_cur.fetchall.return_value = [fake_row]
+            mock_conn = MagicMock()
+            mock_conn.cursor.return_value.__enter__.return_value = mock_cur
+            cm = MagicMock()
+            cm.__enter__.return_value = mock_conn
+            cm.__exit__.return_value = False
+            return cm
+
+    with patch("psycopg_pool.ConnectionPool", side_effect=lambda **kw: _FakePool(**kw)) as mock_cp:
+        mock_cp.check_connection = ConnectionPool.check_connection
+        # 1. Startup with DB down -> pool stays None, /ready returns 503 with serving_ready=True
+        r_down = client.get("/ready")
+        assert r_down.status_code == 503
+        assert r_down.json() == {"status": "not_ready", "serving_ready": True, "database_ready": False}
+        # Model serving remains intact during DB outage
+        assert client.post("/api/v1/predict", json=_sample_features(), headers=hdrs).status_code == 200
+        assert client.get("/api/v1/transactions", headers=hdrs).status_code == 503
+
+        # 2. DB comes up -> /ready automatically re-opens pool and returns 200 without API restart
+        state["db_up"] = True
+        r_up = client.get("/ready")
+        assert r_up.status_code == 200
+        assert r_up.json() == {"status": "ready", "serving_ready": True, "database_ready": True}
+        assert created_kwargs[0]["check"] is ConnectionPool.check_connection
+
+        # 3. Transaction retrieval resumes cleanly
+        r_tx = client.get("/api/v1/transactions?page=1&page_size=5", headers=hdrs)
+        assert r_tx.status_code == 200
+        assert r_tx.json()["total_count"] == 1
+
+        # 4. Transient DB drop -> /ready returns 503, serving stays ready
+        state["db_up"] = False
+        r_drop = client.get("/ready")
+        assert r_drop.status_code == 503
+        assert r_drop.json() == {"status": "not_ready", "serving_ready": True, "database_ready": False}
+        assert client.post("/api/v1/predict", json=_sample_features(), headers=hdrs).status_code == 200
+
+        # 5. DB recovers again -> /ready returns 200 and transactions resume
+        state["db_up"] = True
+        assert client.get("/ready").status_code == 200
+        assert client.get("/api/v1/transactions?page=1&page_size=5", headers=hdrs).status_code == 200
         repo.close()

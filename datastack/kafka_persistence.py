@@ -260,7 +260,7 @@ def persist_kafka_events(
         and (database_failures == 0)
         and (commit_errors == 0)
     )
-    return PersistenceSummary(
+    summary = PersistenceSummary(
         bootstrap_servers=kafka_config.bootstrap_servers,
         topic=kafka_config.topic,
         group_id=group_id,
@@ -285,6 +285,22 @@ def persist_kafka_events(
         persisted_event_ids=tuple(persisted_event_ids),
         errors=tuple(errors),
     )
+
+    from datastack.metrics import write_cli_metric_snapshot
+
+    write_cli_metric_snapshot(
+        "kafka_persistence",
+        {
+            "group_id": group_id,
+            "validated_events": validated_events,
+            "inserted_transactions": inserted_transactions,
+            "existing_identical_transactions": existing_identical_transactions,
+            "conflicting_events": conflicting_events,
+            "database_failures": database_failures,
+            "completed_target": completed_target,
+        },
+    )
+    return summary
 
 
 def format_persistence_human(summary: PersistenceSummary) -> str:

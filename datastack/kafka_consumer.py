@@ -357,7 +357,7 @@ def consume_and_validate_events(
         and (commit_errors == 0)
         and (len(duplicate_event_ids) == 0)
     )
-    return ConsumeSummary(
+    summary = ConsumeSummary(
         bootstrap_servers=kafka_config.bootstrap_servers,
         topic=kafka_config.topic,
         group_id=resolved_group,
@@ -380,6 +380,19 @@ def consume_and_validate_events(
         validated_event_ids=tuple(validated_event_ids),
         errors=tuple(errors),
     )
+
+    from datastack.metrics import write_cli_metric_snapshot
+
+    write_cli_metric_snapshot(
+        "kafka_consumer",
+        {
+            "group_id": resolved_group,
+            "validated_events": validated_events,
+            "invalid_messages": invalid_messages,
+            "reconciled": completed_target,
+        },
+    )
+    return summary
 
 
 def format_consume_human(summary: ConsumeSummary) -> str:

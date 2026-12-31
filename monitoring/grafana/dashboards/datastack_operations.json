@@ -1,0 +1,223 @@
+{
+  "uid": "datastack-m12-ops",
+  "title": "DataStack — Operational Monitoring & Reliability (M12)",
+  "description": "Operational Prometheus metrics for FastAPI, Kafka, PostgreSQL, and Data Reliability (distinct from M9 historical ML drift). Application panels exclude GET /metrics scrapes.",
+  "schemaVersion": 39,
+  "version": 2,
+  "refresh": "15s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Service & Infrastructure Availability",
+      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "datastack-prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "datastack_postgres_connectivity_up{job=\"datastack-exporter\"}", "legendFormat": "PostgreSQL" },
+        { "refId": "B", "expr": "datastack_kafka_broker_up{job=\"datastack-exporter\"}", "legendFormat": "Kafka Broker" },
+        { "refId": "C", "expr": "up{job=\"datastack-api\"}", "legendFormat": "API Scrape" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "UNKNOWN",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": { "text": "UP", "color": "green" },
+                "0": { "text": "DOWN", "color": "red" }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": { "text": "UNKNOWN", "color": "dark-gray" }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          },
+          "color": { "mode": "thresholds" }
+        }
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "API Application Request Rate (req/s, excl. /metrics)",
+      "gridPos": { "x": 8, "y": 0, "w": 8, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "datastack-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(datastack_http_requests_total{job=\"datastack-api\",route!=\"/metrics\"}[5m])) by (route, method)",
+          "legendFormat": "{{method}} {{route}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "reqps", "nullValueMode": "null" } }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "API Application Error Rate (4xx / 5xx req/s, excl. /metrics)",
+      "gridPos": { "x": 16, "y": 0, "w": 8, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "datastack-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(datastack_http_error_responses_total{job=\"datastack-api\",route!=\"/metrics\"}[5m])) by (status_code)",
+          "legendFormat": "HTTP {{status_code}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "reqps", "nullValueMode": "null" } }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "API Application Latency Quantiles (p50 / p95 / p99, excl. /metrics)",
+      "gridPos": { "x": 0, "y": 5, "w": 12, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "datastack-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.50, sum(rate(datastack_http_request_duration_seconds_bucket{job=\"datastack-api\",route!=\"/metrics\"}[5m])) by (le))",
+          "legendFormat": "p50"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum(rate(datastack_http_request_duration_seconds_bucket{job=\"datastack-api\",route!=\"/metrics\"}[5m])) by (le))",
+          "legendFormat": "p95"
+        },
+        {
+          "refId": "C",
+          "expr": "histogram_quantile(0.99, sum(rate(datastack_http_request_duration_seconds_bucket{job=\"datastack-api\",route!=\"/metrics\"}[5m])) by (le))",
+          "legendFormat": "p99"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s", "nullValueMode": "null" } }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Prediction & TreeSHAP Explanation Latency (p95)",
+      "gridPos": { "x": 12, "y": 5, "w": 12, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "datastack-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum(rate(datastack_inference_prediction_duration_seconds_bucket{job=\"datastack-api\"}[5m])) by (le))",
+          "legendFormat": "Predict p95"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum(rate(datastack_inference_explanation_duration_seconds_bucket{job=\"datastack-api\"}[5m])) by (le))",
+          "legendFormat": "Explain p95"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s", "nullValueMode": "null" } }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Kafka Consumer Lag (by Topic, Partition & Group)",
+      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "datastack-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "datastack_kafka_consumer_lag{job=\"datastack-exporter\"}",
+          "legendFormat": "{{topic}} p{{partition}} ({{consumer_group}})"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "short", "nullValueMode": "null" } }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "PostgreSQL Canonical Rows & Last Persistence Run",
+      "gridPos": { "x": 12, "y": 12, "w": 6, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "datastack-prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "datastack_postgres_canonical_table_rows{job=\"datastack-exporter\"}", "legendFormat": "{{table}}" },
+        { "refId": "B", "expr": "datastack_postgres_persistence_last_run_events{job=\"datastack-exporter\"}", "legendFormat": "persist {{outcome}}" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No Data",
+          "color": { "mode": "fixed", "fixedColor": "text" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "text", "value": null }]
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Data Reliability & Reconciliation Outcomes",
+      "gridPos": { "x": 18, "y": 12, "w": 6, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "datastack-prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "datastack_reliability_audit_last_run_records{job=\"datastack-exporter\"}", "legendFormat": "audit {{outcome}}" },
+        { "refId": "B", "expr": "datastack_reliability_replay_last_run_events{job=\"datastack-exporter\"}", "legendFormat": "replay {{outcome}}" },
+        { "refId": "C", "expr": "datastack_reconciliation_last_run_failures{job=\"datastack-exporter\"}", "legendFormat": "reconcile_fail {{pipeline}}" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No Data",
+          "color": { "mode": "fixed", "fixedColor": "text" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "text", "value": null }]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byRegexp", "options": "^reconcile_fail " },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    { "color": "green", "value": null },
+                    { "color": "red", "value": 1 }
+                  ]
+                }
+              },
+              { "id": "color", "value": { "mode": "thresholds" } }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    }
+  ]
+}

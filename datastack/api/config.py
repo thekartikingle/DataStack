@@ -142,6 +142,7 @@ class ApiConfig:
     tracking_uri: str | None = None
     expected_m6_model_sha256: str | None = M6_EXPECTED_MODEL_SHA256
     db_config: DatabaseConfig | None = None
+    metrics_token: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.host, str) or not self.host or any(ch.isspace() for ch in self.host):
@@ -174,6 +175,7 @@ class ApiConfig:
     def __repr__(self) -> str:
         return (
             f"ApiConfig(api_key={'***CONFIGURED***' if is_valid_api_key(self.api_key) else 'UNCONFIGURED'}, "
+            f"metrics_token={'***CONFIGURED***' if is_valid_api_key(self.metrics_token) else 'UNCONFIGURED'}, "
             f"host={self.host!r}, port={self.port}, enable_docs={self.enable_docs}, "
             f"pool={self.pool_min_size}..{self.pool_max_size})"
         )
@@ -194,6 +196,12 @@ class ApiConfig:
 
         raw_key = source.get("DATASTACK_API_KEY")
         api_key = raw_key.strip() if isinstance(raw_key, str) and raw_key.strip() else None
+        raw_metrics_token = source.get("DATASTACK_METRICS_TOKEN")
+        metrics_token = (
+            raw_metrics_token.strip()
+            if isinstance(raw_metrics_token, str) and raw_metrics_token.strip()
+            else None
+        )
 
         host = (source.get("DATASTACK_API_HOST") or DEFAULT_API_HOST).strip()
         port = _parse_bounded_int(
@@ -266,4 +274,5 @@ class ApiConfig:
             project_root=project_root if project_root is not None else DEFAULT_PROJECT_ROOT,
             tracking_uri=source.get("DATASTACK_MLFLOW_TRACKING_URI") or None,
             db_config=db_cfg,
+            metrics_token=metrics_token,
         )

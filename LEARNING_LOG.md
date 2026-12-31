@@ -313,3 +313,22 @@
 1. **BFF / Dev-Proxy Secret Isolation:** Keeping API keys strictly inside the server-side proxy (`DATASTACK_API_KEY`, never `VITE_*`), stripping client headers, and enforcing path/method/query allowlists prevent credential exposure in browser bundles and block open-proxy abuse.
 2. **Contract-Strict Data Mapping in UI:** Mapping `time_seconds → Time`, `amount → Amount`, and `V1..V28` explicitly in a pure tested mapper prevents silent schema drift and guarantees ground-truth `Class` or metadata never enter inference requests.
 3. **Honest ML UI Semantics:** Distinguishing full offline datasets from persisted subsets, uncalibrated scores from probabilities, anomaly scores from supervised models, historical replay drift from live monitoring, and non-color-only monochrome accessibility patterns reflects enterprise risk-platform standards.
+
+---
+
+## Milestone 12 — Observability, Monitoring & Recovery
+
+**Date:** 31 December 2026
+**Status:** In Progress / Awaiting Final Mentor Approval (`207 passed, 2 skipped, 4 warnings in 206.07s`, `pip check` clean, `docker compose config --quiet` valid, live `monitoring_collector once` & `recovery_verify baseline` passed)
+
+### Key Measured Evidence (`2026-12-31`)
+- **Added Dependencies & Images:** `prometheus-client==0.27.0` (`Apache-2.0 AND BSD-2-Clause`), `prom/prometheus:v2.55.1` (`127.0.0.1:9090`), `grafana/grafana:11.3.1` (`127.0.0.1:3000`).
+- **Live Probe Results (`2026-12-31`):** `monitoring_collector once` (with `broker.address.family=v4` to avoid Windows IPv6 `::1` localhost fallback timeouts) measured `datastack-pg-persist-v1` partition lags (`p0: 155/2945 lag 2790`, `p1: 155/2945 lag 2790`, `p2: 190/3610 lag 3420`) and PostgreSQL (`up=true`, `0.266s`, `100` transactions, `100` labels, `200` lineage). `recovery_verify baseline` verified Kafka/PostgreSQL health and synthetic malformed `NaN`/`Class` rejection (`NON_FINITE_VALUE`).
+- **Independent Recovery & Verification Evidence (`2026-12-31`):** `209 passed, 2 skipped, 4 warnings`; all 4 Docker services healthy; all 3 Prometheus targets `UP`; API `/ready` and `/transactions` returned HTTP `200` after PostgreSQL recovery (`ReadOnlyTransactionRepository` lazy reconnect + `ConnectionPool.check_connection`); canonical transactions (`100`) and labels (`100`) remained unchanged while lineage increased to `215`. `recovery_verify.py` hardened to enforce loopback-only URLs, block credential-forwarding redirects, require authenticated transaction retrieval when `--api-url` is supplied, and distinguish `reconciled` from `duplicate_safe_verified`.
+- **Limitations:** Alert rules are local demonstration defaults without Alertmanager; disruptive stop/start recovery simulation requires explicit `--confirm-disruptive`.
+
+### Concepts Learned, Industry Relevance & Interview Topics
+1. **Observability & Structured Logging:** Single-line JSON logs to `stderr` with correlation IDs, duration, outcome, and credential redaction separate machine-parseable operational telemetry from CLI `stdout` outputs.
+2. **Counters, Gauges & Histograms + PromQL:** Counters track monotonic cumulative totals (`rate()`), gauges track point-in-time state (`up`, lag, active requests), and histograms enable `histogram_quantile(0.95, sum(rate(..._bucket[5m])) by (le))` without raw-URL label cardinality explosion.
+3. **Process-Lifetime & Multi-Process Metrics:** Short-lived CLI processes cannot be scraped directly by Prometheus; combining live broker/DB probes with atomic bounded CLI snapshots avoids Pushgateway while keeping counter-reset semantics explicit.
+4. **Consumer Lag, Alerting & Fault Recovery:** Computing `high_watermark - committed_offset` per partition distinguishes uncommitted offsets (`-1001`) from true zero lag; minimum observation guards prevent sparse-traffic alert flapping; recovery verification measures monotonic detection/restoration durations functionally.

@@ -215,6 +215,19 @@ def publish_replay_events(
         delivery_errors=tuple(delivery_errors),
     )
 
+    from datastack.metrics import write_cli_metric_snapshot
+
+    write_cli_metric_snapshot(
+        "kafka_producer",
+        {
+            "replay_run_id": run_id,
+            "attempted": attempted,
+            "acknowledged": acknowledged,
+            "failed": failed,
+            "reconciled": reconciled,
+        },
+    )
+
     if pending_error is not None:
         if isinstance(pending_error, KeyboardInterrupt):
             raise KafkaDeliveryError(
