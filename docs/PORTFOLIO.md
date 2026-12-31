@@ -87,3 +87,11 @@ Refreshing pinned base images (`python:3.11.18-slim` Debian `13.8`, `node:24.24.
 - **Uncalibrated scores & advisory tiers:** Adding Platt/isotonic calibration on a dedicated calibration split and an analyst feedback loop for delayed labels would be strong next steps.
 - **Single-node local infrastructure:** High availability, TLS termination, multi-role RBAC/IAM, distributed rate limiting, and infrastructure image upgrades (`kafka`, `postgres`, `prometheus`, `grafana`) remain outside local portfolio scope.
 - **Security clearance:** DataStack is **not** production-security-cleared; `datastack-api:local` retains `54` unfixed Debian 13 OS HIGH findings.
+
+---
+
+## 8. Dataset Attribution & License Scope
+
+Aggregate model metrics, risk-policy metrics, and benchmark summaries in this document derive from the **ULB / Worldline Credit Card Fraud Detection** dataset ([Kaggle source](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)) by the Machine Learning Group, Université Libre de Bruxelles (ULB) and Worldline, made available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (database) and [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/) (contents).
+
+**Apache-2.0** ([LICENSE](../LICENSE)) applies strictly to original DataStack source code and documentation — **not** to the third-party dataset. Raw data, derived data, and model artifacts are excluded from Git and public redistribution; see [DATA_LICENSES.md](../DATA_LICENSES.md).

@@ -100,3 +100,12 @@ Pinned lock file: [frontend/package-lock.json](frontend/package-lock.json).
 | `@types/node` | `24.10.0` | Dev Node typings | `MIT` |
 | `@types/react` | `19.2.14` | Dev React typings | `MIT` |
 | `@types/react-dom` | `19.2.3` | Dev React DOM typings | `MIT` |
+
+---
+
+## 4. Third-Party Dataset Attribution & License Scope
+
+- **Original Code vs. Third-Party Dataset:** The **Apache License, Version 2.0** ([LICENSE](LICENSE)) applies solely to original DataStack source code, configuration, and documentation. It does **not** apply to third-party packages listed above or to the third-party dataset below.
+- **Dataset:** ULB / Worldline Credit Card Fraud Detection ([Kaggle source](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud))
+- **Attribution:** Machine Learning Group, Université Libre de Bruxelles (ULB), in research collaboration with Worldline.
+- **Dataset Licenses:** [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (database) and [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/) (contents). The dataset and derived artifacts are **not** included in or redistributed by this repository; see [DATA_LICENSES.md](DATA_LICENSES.md).

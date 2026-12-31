@@ -12,3 +12,9 @@
 | **0:40–0:48** | **Drift Monitoring** | Show 5 validation windows | "Historical drift replay tracks PSI and KS across time windows (`score PSI 0.0418–0.0596`) without mistaking distribution shift for proven concept drift." |
 | **0:48–0:54** | **Risk Policy** | Show `m8-v1.0` thresholds | "A versioned validation-only policy maps scores to tiers under precision (`81.03%` HIGH) and alert-budget (`3.86/1,000`) constraints." |
 | **0:54–1:00** | **System Health** | Show API/DB readiness + Grafana link | "Seven healthy containers run behind a hardened non-root Nginx proxy with least-privilege DB roles, Prometheus alerts, and SHA-pinned GitHub Actions CI." |
+
+---
+
+## Dataset Attribution & License Scope
+
+Dataset-derived results referenced above come from the **ULB / Worldline Credit Card Fraud Detection** dataset ([Kaggle source](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)) by the Machine Learning Group, Université Libre de Bruxelles (ULB) and Worldline, made available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (database) and [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/) (contents). Original DataStack source code is licensed under **Apache-2.0** ([LICENSE](../LICENSE)), which does **not** apply to the third-party dataset. Review screenshots/videos displaying individual transaction values before external posting; see [DATA_LICENSES.md](../DATA_LICENSES.md).

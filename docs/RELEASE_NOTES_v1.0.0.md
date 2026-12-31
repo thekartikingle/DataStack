@@ -30,3 +30,11 @@ DataStack is a local-first, standalone Financial Fraud & Risk Intelligence Platf
 - [ ] Confirm dataset licensing review before publishing any screenshots or derived tables.
 - [ ] Re-verify `pillow==13.0.0` exception expiry (`2027-03-31`) prior to release.
 - [ ] Obtain explicit operator approval before `git commit`, `git push`, or `git tag v1.0.0`.
+
+---
+
+## Dataset Attribution & License Scope
+
+Aggregate results referenced in these release notes derive from the **ULB / Worldline Credit Card Fraud Detection** dataset ([Kaggle source](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)) by the Machine Learning Group, Université Libre de Bruxelles (ULB) and Worldline, made available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (database) and [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/) (contents).
+
+Original DataStack source code and documentation are licensed under **Apache-2.0** ([LICENSE](../LICENSE)), which does **not** apply to the third-party dataset. Raw datasets, derived data, model artifacts, and raw benchmark reports are excluded from Git and release assets; see [DATA_LICENSES.md](../DATA_LICENSES.md) for conditional derivative-database obligations.

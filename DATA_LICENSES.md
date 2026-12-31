@@ -56,3 +56,15 @@ This document tracks dataset provenance, licensing review status, project policy
 - **No Fabricated Data:** Never substitute synthetic transaction generators (e.g., PaySim, Bank Account Fraud) as historical financial records.
 - **Immutable Raw Storage:** `data/raw/creditcard.csv` is read-only/immutable; `datastack.manifest --output` explicitly rejects writing inside `data/raw/` or over the input dataset or its file aliases.
 - **Test Fixtures:** Automated tests use only minimal, explicitly labeled synthetic schema/edge-case fixtures created dynamically in temporary directories.
+
+---
+
+## `v1.0.0` Public Repository Publication Review (`2026-12-31`)
+
+- **License Scope Confirmation:** **Apache-2.0** ([LICENSE](LICENSE)) applies solely to original DataStack source code, configuration, and documentation — **not** to the third-party ULB/Worldline dataset or third-party dependencies.
+- **Aggregate Public Results:** Published summary metrics (dataset counts, chronological model evaluation metrics, risk-policy metrics, PSI/KS drift summaries, and benchmark statistics) contain **no** raw or transaction-level records and comply with DataStack's local-only raw-data policy. Attribution and links to the [original Kaggle source](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), and [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/) are included per ODbL 1.0 Section `4.3`.
+- **Unresolved / Conditional Derivative-Database Obligations *(Engineering Compliance Note, Not Legal Advice)*:**
+  - Publicly distributing or exposing any **Derivative Database** (e.g., transformed/normalized/labeled CSVs, feature tables, PostgreSQL dumps, or replay JSONLs) — or a Produced Work publicly used from such a Derivative Database — would trigger **ODbL 1.0 Sections `4.4` (Share Alike) and `4.6` (machine-readable access)**.
+  - Legal classification of **trained model weights** (`*.joblib`) and serialized **SHAP background summaries** as either *Produced Works* or *Derivative Databases* under ODbL 1.0 is not conclusively resolved here; DataStack keeps all raw datasets, derived data, model artifacts, and raw benchmark reports strictly local and excluded from Git and public release.
+  - Any future public **screenshots or demo videos** displaying individual transaction-level values require a separate publication review before external posting.
+  - Exact upstream `acquisition_date` and `dataset_version` remain `unverified`.

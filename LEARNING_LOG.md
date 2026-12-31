@@ -390,3 +390,7 @@
 1. **Per-Call vs. Vectorized ML Overhead:** Random Forest `batch_1000` runs ~650× faster per record (`0.13 ms` vs `85 ms`) than single-record calls because sklearn's Python/validation dispatch dominates small inputs.
 2. **Durability vs. Throughput Trade-Off:** Single-event fsync PostgreSQL commits + per-message synchronous Kafka offset commits deliver strong crash-safety (`~55 events/s` on Docker Desktop) but motivate micro-batching in high-volume production pipelines.
 3. **Honest Capacity & Backpressure Reporting:** Measuring `503 SERVICE_OVERLOADED` above `max_concurrent_inference=4` proves backpressure protects a single-worker service from memory exhaustion and unbounded queue growth.
+
+---
+
+*Dataset-derived metrics in this log come from the **ULB / Worldline Credit Card Fraud Detection** dataset ([Kaggle source](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)) by ULB Machine Learning Group & Worldline under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) and [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/). Original DataStack code is licensed under **Apache-2.0** ([LICENSE](LICENSE)), not the third-party dataset; see [DATA_LICENSES.md](DATA_LICENSES.md).*

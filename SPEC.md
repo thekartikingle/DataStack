@@ -74,7 +74,7 @@ Local inspection of `data/raw/creditcard.csv` (`2026-12-29`, verified by PowerSh
 ### 2.3 Licensing and Redistribution Rules
 - Kaggle publisher declaration verified (`2026-12-29`): `"Database: Open Database, Contents: Database Contents"`.
 - Full ODbL 1.0 (`https://opendatacommons.org/licenses/odbl/1-0/`; Sections `2.3`, `3.1`, `4.3`, `4.4–4.6`) and DbCL 1.0 (`https://opendatacommons.org/licenses/dbcl/1-0/`) texts reviewed.
-- `redistribution_permitted=False` is retained as a DataStack **local-only project policy** (not a blanket ODbL prohibition); public outputs require separate publication review. Unknown `acquisition_date` and `dataset_version` remain `unverified`.
+- `redistribution_permitted=False` is retained as a DataStack **local-only project policy** (not a blanket ODbL prohibition); public outputs require separate publication review. **Apache-2.0** ([LICENSE](LICENSE)) applies solely to original DataStack source code and documentation — **not** to the third-party ULB/Worldline dataset (ULB Machine Learning Group & Worldline, [Kaggle source](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/)). Unknown `acquisition_date` and `dataset_version` remain `unverified`; see [DATA_LICENSES.md](DATA_LICENSES.md) for conditional derivative-database obligations.
 - Do not commit or redistribute raw datasets, derived replay files, or restricted artifacts in Git or container images.
 
 ### 2.4 Data Governance Lifecycle

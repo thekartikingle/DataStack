@@ -63,11 +63,12 @@ flowchart LR
 
 ## Genuine Dataset Provenance
 
-- **Dataset:** ULB / Worldline Credit Card Fraud Detection (`https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud`)
+- **Dataset:** ULB / Worldline Credit Card Fraud Detection ([Kaggle source](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud))
+- **Attribution:** Machine Learning Group, Université Libre de Bruxelles (ULB), in research collaboration with Worldline.
 - **Local Path (gitignored, immutable):** `data/raw/creditcard.csv` (`150,828,752` bytes)
 - **Local Reference SHA-256:** `76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89` *(local reference identity, not cryptographic publisher authentication)*
 - **Measured Counts:** `31` columns; `284,807` rows (`284,315` legitimate, `492` fraud, `0.172749%` prevalence); `1,081` informational duplicate numeric rows (not deduplicated).
-- **Licensing:** ODbL 1.0 & DbCL 1.0 reviewed (`2026-12-29`). Raw datasets, derived replay outputs, and restricted artifacts are kept strictly local (`redistribution_permitted=False` project policy). See [DATA_LICENSES.md](DATA_LICENSES.md).
+- **Licensing:** Database made available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) and contents under [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/) (reviewed `2026-12-29`). Raw datasets, derived replay outputs, model binaries, and raw reports are kept strictly local (`redistribution_permitted=False` project policy). Aggregate metrics reported in this repository are Produced Works / summaries containing ODbL attribution notice; see [DATA_LICENSES.md](DATA_LICENSES.md) for conditional derivative-database obligations.
 
 ---
 
@@ -192,5 +193,6 @@ docker compose --profile app up -d api frontend exporter
 ## License & Author
 
 - **Author:** **Kartik Ingle** (`https://github.com/thekartikingle/DataStack`)
-- **Original Source Code License:** **Apache License, Version 2.0** ([LICENSE](LICENSE))
+- **Original Source Code License:** **Apache License, Version 2.0** ([LICENSE](LICENSE)) — applies **solely to original DataStack source code, configuration, and documentation**, **not** to the third-party ULB/Worldline dataset or third-party packages.
+- **Dataset Attribution:** Results reported in this repository derive from the ULB / Worldline Credit Card Fraud Detection dataset ([Kaggle source](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)), made available by the Machine Learning Group, Université Libre de Bruxelles (ULB) and Worldline under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (database) and [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/) (contents).
 - **Third-Party & Dataset Notices:** [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) · [DATA_LICENSES.md](DATA_LICENSES.md)

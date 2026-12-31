@@ -224,3 +224,11 @@ flowchart TD
     TRIG --> J3["docker-and-compose<br/>Compose --profile app config<br/>Build api & frontend images<br/>Trivy 0.58.1 (--exit-code 1, vuln+secret)"]
     TRIG --> J4["security-scans<br/>Gitleaks v8.21.2 (full history, --redact)<br/>scripts/ci_pip_audit.py (pip-audit 2.8.0)<br/>90-day pillow 13.0.0 exception -> 2027-03-31"]
 ```
+
+---
+
+## Dataset Attribution & License Scope
+
+Aggregate counts, model metrics, risk-policy metrics, and drift summaries referenced in this document derive from the **ULB / Worldline Credit Card Fraud Detection** dataset ([Kaggle source](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)) by the Machine Learning Group, Université Libre de Bruxelles (ULB) and Worldline, made available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (database) and [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/) (contents).
+
+Original DataStack source code and documentation are licensed under **Apache-2.0** ([LICENSE](../LICENSE)), which does **not** apply to the third-party dataset. Raw datasets, derived data, and trained model artifacts are not redistributed by this repository; see [DATA_LICENSES.md](../DATA_LICENSES.md) for conditional derivative-database obligations.
