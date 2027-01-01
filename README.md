@@ -39,9 +39,7 @@
   </tr>
 </table>
 
-<p align="center">
-  Designed &amp; Developed by <strong>Kartik Ingle</strong>
-</p>
+
 
 ---
 
