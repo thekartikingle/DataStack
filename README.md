@@ -44,7 +44,11 @@
 ---
 
 **Designed & Developed by Kartik Ingle**
+## Project Demonstration
 
+[![Watch DataStack Demonstration](https://img.youtube.com/vi/7_pTEDhtT7k/maxresdefault.jpg)](https://www.youtube.com/watch?v=7_pTEDhtT7k)
+
+Watch the complete demonstration of DataStack's working fraud detection platform, historical transaction replay, risk assessment and explainable AI.
 </div>
 
 > **Scope & Safety Notice:** DataStack is a local-first portfolio engineering platform operating on **historical ULB/Worldline dataset replay**. It is **not** live banking software, **not** PCI DSS–certified, and **not** production-security-cleared. All risk tiers are **advisory recommendations** for human analysts and never approve, block, or execute real payments.
