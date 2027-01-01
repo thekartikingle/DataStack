@@ -1,5 +1,4 @@
 <div align="center">
-
 # DataStack
 
 **Financial Fraud & Risk Intelligence Platform with Data Reliability**
@@ -7,10 +6,44 @@
 *End-to-end fraud detection, explainable risk triage, durable event streaming, and interactive model evaluation.*
 
 [![License: Apache-2.0](https://img.shields.io/badge/Code%20License-Apache--2.0-111827.svg)](LICENSE)
-[![Python 3.11](https://img.shields.io/badge/Python-3.11-111827.svg)](pyproject.toml)
-[![React 19](https://img.shields.io/badge/Frontend-React%2019%20%2B%20TypeScript-111827.svg)](frontend/package.json)
-[![Docker Compose](https://img.shields.io/badge/Infrastructure-Docker%20Compose-111827.svg)](docker-compose.yml)
 [![Tests: 239 Passing](https://img.shields.io/badge/Tests-225%20Backend%20%7C%2014%20Frontend-111827.svg)](#testing-monitoring--security)
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11-111827?style=flat-square&logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/FastAPI-111827?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/React-19-111827?style=flat-square&logo=react&logoColor=white" alt="React" />
+  <img src="https://img.shields.io/badge/TypeScript-111827?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Apache_Kafka-111827?style=flat-square&logo=apachekafka&logoColor=white" alt="Kafka" />
+  <img src="https://img.shields.io/badge/PostgreSQL-111827?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/MLflow-111827?style=flat-square" alt="MLflow" />
+  <img src="https://img.shields.io/badge/SHAP-111827?style=flat-square" alt="SHAP" />
+  <img src="https://img.shields.io/badge/Docker-111827?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
+  <img src="https://img.shields.io/badge/Prometheus-111827?style=flat-square&logo=prometheus&logoColor=white" alt="Prometheus" />
+  <img src="https://img.shields.io/badge/Grafana-111827?style=flat-square&logo=grafana&logoColor=white" alt="Grafana" />
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <h2>284,807</h2>
+      Dataset Records
+    </td>
+    <td align="center" width="33%">
+      <h2>239</h2>
+      Passing Local Tests
+    </td>
+    <td align="center" width="33%">
+      <h2>75%</h2>
+      Held-out Fraud Recall
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  Designed &amp; Developed by <strong>Kartik Ingle</strong>
+</p>
+
+---
 
 **Designed & Developed by Kartik Ingle**
 
