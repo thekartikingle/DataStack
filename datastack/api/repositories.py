@@ -126,6 +126,20 @@ class ReadOnlyTransactionRepository:
         except Exception:
             return False
 
+    def count_transactions(self) -> int | None:
+        """Return total persisted transactions or None if the database is unreachable."""
+        try:
+            pool = self._ensure_open()
+            with pool.connection(timeout=self._pool_timeout) as conn:
+                with conn.cursor() as cur:
+                    cur.execute("SET TRANSACTION READ ONLY")
+                    cur.execute("SELECT COUNT(*) FROM transactions")
+                    val = int(cur.fetchone()[0])
+                conn.rollback()
+            return val
+        except Exception:
+            return None
+
     def get_pool_stats(self) -> dict[str, int]:
         """Return bounded psycopg_pool statistics where supported."""
         if self._pool is None or not hasattr(self._pool, "get_stats"):

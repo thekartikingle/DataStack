@@ -1,117 +1,89 @@
-import { Activity, ArrowRight, Brain, Database } from "lucide-react";
-import {
-  useChampionQuery,
-  useModelMetricsQuery,
-  useRiskPolicyQuery,
-  useTransactionsQuery,
-} from "../api/queries";
+import { ArrowRight, Database, PlayCircle, ShieldAlert } from "lucide-react";
+import { useOperationsSummaryQuery } from "../api/queries";
 import { HeroBlueprintSvg, ModuleBlueprintSvg } from "../components/BlueprintPatterns";
-import { MetricCard, NoticeBanner } from "../components/StateViews";
-import {
-  formatInteger,
-  formatModelFamily,
-  formatNumber,
-  formatPercent,
-  truncateHash,
-} from "../utils/format";
+import { MetricCard } from "../components/StateViews";
+import { formatInteger, formatModelFamily, formatNumber } from "../utils/format";
 import type { RouteId } from "../utils/routes";
 
 export function OverviewPage({ onNavigate }: { onNavigate: (route: RouteId) => void }) {
-  const txQuery = useTransactionsQuery(1, 10);
-  const champQuery = useChampionQuery();
-  const metricsQuery = useModelMetricsQuery();
-  const policyQuery = useRiskPolicyQuery();
+  const summaryQuery = useOperationsSummaryQuery({ refetchInterval: 5000 });
+  const summary = summaryQuery.data;
 
-  const splits = metricsQuery.data?.splits;
-  const fullDatasetRows =
-    splits?.train && splits?.validation && splits?.test
-      ? splits.train.row_count + splits.validation.row_count + splits.test.row_count
-      : null;
-  const fullDatasetFraud =
-    splits?.train && splits?.validation && splits?.test
-      ? splits.train.fraud_count + splits.validation.fraud_count + splits.test.fraud_count
-      : null;
+  const riskDist = summary?.risk_distribution ?? { LOW: 0, MEDIUM: 0, HIGH: 0 };
+  const totalRisk = riskDist.LOW + riskDist.MEDIUM + riskDist.HIGH;
+  const lowPct = totalRisk > 0 ? (riskDist.LOW / totalRisk) * 100 : 0;
+  const medPct = totalRisk > 0 ? (riskDist.MEDIUM / totalRisk) * 100 : 0;
+  const highPct = totalRisk > 0 ? (riskDist.HIGH / totalRisk) * 100 : 0;
 
-  const recommendedFamily = metricsQuery.data?.recommended_model_family;
-  const recTestSelected = recommendedFamily
-    ? metricsQuery.data?.models[recommendedFamily]?.test_metrics_selected
-    : undefined;
-
-  const valPolicy = policyQuery.data?.validation_metrics;
-  const champIdent = champQuery.data?.serving_identity;
+  const avail = summary?.service_availability;
+  const replay = summary?.replay;
 
   const moduleCards: Array<{
     route: RouteId;
-    badge: string;
     title: string;
     description: string;
-    icon: typeof Database;
+    icon: typeof PlayCircle;
     variant: "transactions" | "explainability" | "monitoring";
     cta: string;
   }> = [
     {
-      route: "transactions",
-      badge: "WORKSPACE // 01",
-      title: "Transaction Explorer",
+      route: "fraud-detection",
+      title: "Fraud Detection",
       description:
-        "Inspect persisted PostgreSQL historical records with server-side pagination, exact source row identity, and 30 anonymized features.",
-      icon: Database,
+        "Replay historical test transactions with Quick Replay or Full Evaluation to track risk distribution, alerts, and detection metrics.",
+      icon: PlayCircle,
       variant: "transactions",
-      cta: "Open Explorer",
+      cta: "Open Detection",
     },
     {
-      route: "explainability",
-      badge: "INTELLIGENCE // 02",
-      title: "AI Explainability",
+      route: "transactions",
+      title: "Transactions",
       description:
-        "Compute on-demand local TreeSHAP contributions for any persisted transaction and verify exact additivity against the champion score.",
-      icon: Brain,
-      variant: "explainability",
-      cta: "Inspect SHAP",
-    },
-    {
-      route: "drift",
-      badge: "GOVERNANCE // 03",
-      title: "Drift Monitoring",
-      description:
-        "Review chronological validation-window PSI and KS distribution shifts alongside read-only risk-policy alert rates.",
-      icon: Activity,
+        "Browse persisted transaction records with elapsed time, amount, anonymized features, and one-click investigation handoff.",
+      icon: Database,
       variant: "monitoring",
-      cta: "View Drift",
+      cta: "Browse Records",
+    },
+    {
+      route: "investigation",
+      title: "Fraud Investigation",
+      description:
+        "Score an individual transaction and inspect plain-English risk drivers with expandable detailed SHAP charts.",
+      icon: ShieldAlert,
+      variant: "explainability",
+      cta: "Investigate",
     },
   ];
 
   return (
     <div className="space-y-6">
-      {/* 50/50 Blueprint Hero */}
+      {/* Clean 50/50 Hero */}
       <section className="bp-card overflow-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-2">
           <div className="flex flex-col justify-center gap-4 p-6 sm:p-8">
-            <span className="inline-flex w-fit items-center rounded border border-[#E5E7EB] bg-[#FAFAFA] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#6B7280]">
-              DATASTACK // M11 BLUEPRINT CONSOLE
-            </span>
             <h1 className="text-[24px] font-bold leading-tight tracking-tight text-[#111827]">
               Fraud Intelligence.
             </h1>
             <p className="max-w-lg text-[12px] leading-relaxed text-[#6B7280]">
-              Detect suspicious patterns, explain model decisions and investigate historical
-              financial transactions.
+              Detect suspicious patterns, explain model decisions, and investigate historical
+              financial transactions. All risk scores are advisory recommendations supporting analyst
+              review.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => onNavigate("transactions")}
+                onClick={() => onNavigate("fraud-detection")}
                 className="inline-flex items-center gap-2 rounded-[8px] border border-[#111827] bg-[#111827] px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white transition-colors duration-150 hover:bg-white hover:text-[#111827]"
               >
-                Explore Transactions
+                Fraud Detection
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
               <button
                 type="button"
-                onClick={() => onNavigate("investigation")}
+                onClick={() => onNavigate("transactions")}
                 className="inline-flex items-center gap-2 rounded-[8px] border border-[#E5E7EB] bg-white px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-[#111827] transition-colors duration-150 hover:border-[#111827]"
               >
-                Fraud Investigation
+                Explore Transactions
               </button>
             </div>
           </div>
@@ -121,109 +93,130 @@ export function OverviewPage({ onNavigate }: { onNavigate: (route: RouteId) => v
         </div>
       </section>
 
-      <NoticeBanner label="Provenance">
-        Historical metrics reflect the full chronological ULB/Worldline offline evaluation
-        (separate from the smaller persisted PostgreSQL transaction subset). All risk outputs are
-        advisory only and execute no financial actions.
-      </NoticeBanner>
-
-      {/* Verified Metrics Grid */}
-      <section aria-label="Verified Platform Metrics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {/* Operational KPIs from Live Backend */}
+      <section aria-label="Operational Statistics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <MetricCard
-          label="Full Historical Dataset Rows"
+          label="Transactions Analyzed"
           value={
-            metricsQuery.isLoading
+            summaryQuery.isLoading
               ? "Loading..."
-              : fullDatasetRows !== null
-                ? formatInteger(fullDatasetRows)
+              : summary
+                ? formatInteger(summary.transactions_analyzed)
                 : "Unavailable"
           }
           subtext={
-            splits
-              ? `SHA-256: ${truncateHash(metricsQuery.data?.dataset_sha256)}`
-              : "From verified M7 offline split metadata"
+            summary?.stored_transactions !== null && summary?.stored_transactions !== undefined
+              ? `${formatInteger(summary.stored_transactions)} stored in PostgreSQL`
+              : "Scored during current session"
           }
-          provenance="OFFLINE EVALUATION DATASET"
         />
         <MetricCard
-          label="Confirmed Historical Fraud"
+          label="Suspicious Flagged"
           value={
-            metricsQuery.isLoading
+            summaryQuery.isLoading
               ? "Loading..."
-              : fullDatasetFraud !== null
-                ? formatInteger(fullDatasetFraud)
+              : summary
+                ? formatInteger(summary.suspicious_flagged)
+                : "Unavailable"
+          }
+          subtext="Medium review and high-risk alerts combined"
+        />
+        <MetricCard
+          label="High-Risk Count"
+          value={
+            summaryQuery.isLoading
+              ? "Loading..."
+              : summary
+                ? formatInteger(summary.high_risk_count)
+                : "Unavailable"
+          }
+          subtext="Transactions recommended for priority escalation"
+        />
+        <MetricCard
+          label="Replay Progress & Speed"
+          value={
+            summaryQuery.isLoading
+              ? "Loading..."
+              : replay
+                ? `${formatInteger(replay.processed_count)} / ${formatInteger(replay.target_events)}`
                 : "Unavailable"
           }
           subtext={
-            fullDatasetRows && fullDatasetFraud !== null
-              ? `Prevalence: ${formatPercent(fullDatasetFraud / fullDatasetRows, 4)} (all splits)`
-              : "From verified M7 offline split metadata"
+            replay
+              ? `State: ${replay.state} · ${formatNumber(replay.current_rate_eps, 2)} events/sec`
+              : "Historical transaction replay"
           }
-          provenance="FULL DATASET GROUND TRUTH"
         />
         <MetricCard
-          label="Persisted PostgreSQL Subset"
+          label="Detection Latency"
           value={
-            txQuery.isLoading
+            summaryQuery.isLoading
               ? "Loading..."
-              : txQuery.data
-                ? formatInteger(txQuery.data.total_count)
-                : "Unavailable"
+              : summary?.avg_latency_ms !== null && summary?.avg_latency_ms !== undefined
+                ? `${formatNumber(summary.avg_latency_ms, 1)} ms`
+                : "—"
           }
-          subtext="Available for on-demand scoring & SHAP lookup (not full 284k CSV)"
-          provenance="LIVE POSTGRESQL // M5 LINEAGE"
+          subtext={
+            summary?.latest_latency_ms !== null && summary?.latest_latency_ms !== undefined
+              ? `Latest: ${formatNumber(summary.latest_latency_ms, 1)} ms`
+              : "Measured once scoring begins"
+          }
         />
         <MetricCard
-          label="Current Champion Snapshot"
+          label="Service Availability"
           value={
-            champQuery.isLoading
+            summaryQuery.isLoading
               ? "Loading..."
-              : champIdent
-                ? `${formatModelFamily(champIdent.model_family)} v${champIdent.registry_version}`
+              : avail
+                ? `${avail.services_ready} / ${avail.services_total} Ready`
                 : "Unavailable"
           }
           subtext={
-            champIdent
-              ? `Policy ${champIdent.policy_version} // SHA ${truncateHash(champIdent.model_sha256, 8, 4)}`
-              : "Startup immutable serving snapshot"
+            summary?.investigation_activity
+              ? `${formatInteger(summary.investigation_activity.predictions_run)} predictions · ${formatInteger(summary.investigation_activity.explanations_run)} explanations`
+              : "API, model serving, database, and Kafka"
           }
-          provenance="MLFLOW ALIAS // CHAMPION"
-        />
-        <MetricCard
-          label="Champion Test AP (Historical)"
-          value={
-            metricsQuery.isLoading
-              ? "Loading..."
-              : recTestSelected
-                ? formatNumber(recTestSelected.average_precision, 4)
-                : "Unavailable"
-          }
-          subtext={
-            recTestSelected
-              ? `Held-out F1: ${formatNumber(recTestSelected.f1, 4)} // ROC-AUC: ${formatNumber(recTestSelected.roc_auc, 4)}`
-              : "Not live production accuracy"
-          }
-          provenance="HELD-OUT TEST SPLIT (OFFLINE)"
-        />
-        <MetricCard
-          label="Validation Policy Alert Rate"
-          value={
-            policyQuery.isLoading
-              ? "Loading..."
-              : valPolicy
-                ? `${formatNumber(valPolicy.combined_alerts_per_1000, 2)} / 1,000`
-                : "Unavailable"
-          }
-          subtext={
-            valPolicy
-              ? `${formatInteger(valPolicy.combined_alert_count)} alerts / ${formatInteger(valPolicy.validation_count)} val rows // HIGH P: ${formatPercent(valPolicy.high_precision)}`
-              : "Validation-derived read-only policy"
-          }
-          provenance="M8 VALIDATION POLICY OUTCOME"
         />
       </section>
 
-      {/* Three-column Geometric Module Cards */}
+      {/* Risk Distribution Bar */}
+      <section className="bp-card space-y-3 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-[14px] font-bold text-[#111827]">Risk Distribution</h2>
+            <p className="text-[11px] text-[#6B7280]">
+              Breakdown of all transactions scored during the current backend session
+              {summary?.active_model ? (
+                <>
+                  {" "}
+                  using{" "}
+                  <strong className="text-[#111827]">
+                    {formatModelFamily(summary.active_model.model_family)} v
+                    {summary.active_model.registry_version}
+                  </strong>
+                </>
+              ) : null}
+              .
+            </p>
+          </div>
+          <p className="text-[11px] text-[#6B7280]">
+            Low Risk: <strong className="text-[#111827]">{formatInteger(riskDist.LOW)}</strong> ·
+            Needs Review: <strong className="text-[#111827]">{formatInteger(riskDist.MEDIUM)}</strong> ·
+            High Risk: <strong className="text-[#111827]">{formatInteger(riskDist.HIGH)}</strong>
+          </p>
+        </div>
+        <div className="flex h-4 w-full overflow-hidden rounded border border-[#111827] bg-[#F3F4F6]">
+          {totalRisk > 0 ? (
+            <>
+              <div className="bp-pattern-low h-full" style={{ width: `${lowPct}%` }} title={`Low: ${riskDist.LOW}`} />
+              <div className="bp-pattern-medium h-full border-l border-[#111827]" style={{ width: `${medPct}%` }} title={`Medium: ${riskDist.MEDIUM}`} />
+              <div className="bp-pattern-high h-full border-l border-[#111827]" style={{ width: `${highPct}%` }} title={`High: ${riskDist.HIGH}`} />
+            </>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Three-column Module Cards */}
       <section aria-label="Intelligence Modules" className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {moduleCards.map((card) => {
           const Icon = card.icon;
@@ -239,16 +232,21 @@ export function OverviewPage({ onNavigate }: { onNavigate: (route: RouteId) => v
               </div>
               <div className="flex flex-1 flex-col gap-2 p-5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="bp-meta-label">{card.badge}</span>
-                  <Icon className="h-4 w-4 text-[#6B7280] transition-colors duration-150 group-hover:text-[#111827]" aria-hidden="true" />
+                  <h2 className="text-[15px] font-bold text-[#111827]">{card.title}</h2>
+                  <Icon
+                    className="h-4 w-4 text-[#6B7280] transition-colors duration-150 group-hover:text-[#111827]"
+                    aria-hidden="true"
+                  />
                 </div>
-                <h2 className="text-[15px] font-bold text-[#111827]">{card.title}</h2>
                 <p className="flex-1 text-[11px] leading-relaxed text-[#6B7280]">
                   {card.description}
                 </p>
                 <span className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#111827]">
                   {card.cta}
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
+                  <ArrowRight
+                    className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
                 </span>
               </div>
             </button>

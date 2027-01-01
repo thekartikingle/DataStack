@@ -6,11 +6,10 @@ import {
   ErrorState,
   LoadingState,
   MetricCard,
-  NoticeBanner,
 } from "../components/StateViews";
 import { formatModelFamily, formatUtcTimestamp } from "../utils/format";
 
-export function ModelRegistryPage() {
+export function ModelRegistryPage({ embedded = false }: { embedded?: boolean } = {}) {
   const query = useChampionQuery();
 
   if (query.isLoading) {
@@ -33,27 +32,33 @@ export function ModelRegistryPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        badge="MODEL INTELLIGENCE // READ-ONLY SNAPSHOT"
-        title="Champion Registry Overview"
-        description="Displays the single verified MLflow champion loaded at API startup. Full multi-version registry management and promotion remain CLI-only."
-        actions={
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-2xl text-[12px] text-[#6B7280]">
+            Read-only record of the active model identity, integrity checksums, and ordered feature schema.
+          </p>
           <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111827] bg-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#111827]">
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-            Read-Only // No Promotion Controls
+            Read-Only
           </span>
-        }
-      />
-
-      <NoticeBanner label="Snapshot Semantics">
-        The serving snapshot is immutable for the lifetime of the FastAPI worker process (
-        <code>{ident.snapshot_semantics}</code>). Adopting a newly promoted champion requires a
-        controlled backend restart.
-      </NoticeBanner>
+        </div>
+      ) : (
+        <PageHeader
+          badge="Intelligence"
+          title="Model Registry"
+          description="Read-only record of the active fraud detection model, its integrity checksums, and its ordered input feature schema. Model promotion is managed separately outside the dashboard."
+          actions={
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111827] bg-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#111827]">
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              Read-Only
+            </span>
+          }
+        />
+      )}
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
-          label="Champion Model Family"
+          label="Active Model"
           value={formatModelFamily(ident.model_family)}
           subtext={ident.registered_model}
         />
@@ -63,14 +68,14 @@ export function ModelRegistryPage() {
           subtext={`Alias: ${ident.alias}`}
         />
         <MetricCard
-          label="Policy Version"
+          label="Risk Policy"
           value={ident.policy_version}
-          subtext="Verified M8 compatibility"
+          subtext="Verified compatibility"
         />
         <MetricCard
-          label="Input Feature Contract"
+          label="Input Features"
           value={`${query.data.feature_count} Features`}
-          subtext="Class & metadata excluded"
+          subtext="Ground-truth labels excluded"
         />
       </section>
 

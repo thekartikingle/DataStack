@@ -16,7 +16,6 @@ import {
   ErrorState,
   LoadingState,
   MetricCard,
-  NoticeBanner,
 } from "../components/StateViews";
 import {
   formatElapsedSeconds,
@@ -26,7 +25,7 @@ import {
   truncateHash,
 } from "../utils/format";
 
-export function DriftMonitoringPage() {
+export function DriftMonitoringPage({ embedded = false }: { embedded?: boolean } = {}) {
   const query = useDriftQuery();
   const [selectedWindowId, setSelectedWindowId] = useState<string | null>(null);
 
@@ -63,24 +62,26 @@ export function DriftMonitoringPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        badge="MONITORING & GOVERNANCE // HISTORICAL VALIDATION REPLAY"
-        title="Drift Monitoring"
-        description="Chronological feature and score distribution shifts comparing validation windows against the training reference (not live production monitoring)."
-      />
-
-      <NoticeBanner label="How to Interpret Drift">
-        Drift indicates that <strong>data patterns have changed</strong> relative to the training
-        reference — it does <em>not</em> prove concept drift or degraded fraud recall without delayed
-        ground-truth labels. Elapsed <code>Time</code> shows expected chronology-driven drift
-        because validation windows occur strictly after training rows.
-      </NoticeBanner>
+      {embedded ? (
+        <p className="text-[12px] leading-relaxed text-[#6B7280]">
+          Historical validation-window diagnostics comparing earlier validation data against the
+          training baseline using Population Stability Index (PSI), Kolmogorov–Smirnov (KS) tests,
+          and Benjamini–Hochberg FDR adjustments. These are <strong className="text-[#111827]">historical diagnostics</strong>,
+          not current operational monitoring.
+        </p>
+      ) : (
+        <PageHeader
+          badge="Intelligence"
+          title="Drift Monitoring"
+          description="Chronological score and feature distribution shifts measured against the training baseline using Population Stability Index (PSI) and Kolmogorov–Smirnov (KS) tests. Distribution shift signals changing inputs rather than proven fraud-rate decline."
+        />
+      )}
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           label="Report Schema"
           value={`v${data.schema_version}`}
-          subtext={data.report_type.replaceAll("_", " ")}
+          subtext="Validation window analysis"
         />
         <MetricCard
           label="Monitoring Windows"
@@ -173,7 +174,7 @@ export function DriftMonitoringPage() {
       {/* Windows Summary Table */}
       <section className="bp-card overflow-hidden">
         <div className="border-b border-[#E5E7EB] bg-[#FAFAFA] px-4 py-3">
-          <p className="bp-meta-label">Historical Validation Windows (Select Row to Inspect 30 Features)</p>
+          <p className="bp-meta-label">Validation Windows (Select Row to Inspect Feature Shifts)</p>
         </div>
         <div className="bp-scroll-x">
           <table className="w-full min-w-[820px] border-collapse text-left text-[11px]">

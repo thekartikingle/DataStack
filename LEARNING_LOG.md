@@ -393,4 +393,15 @@
 
 ---
 
+## Post-M14 Functional Dashboard & Replay Evaluation Refinement
+
+**Date:** 01 January 2027
+**Status:** Locally Verified — Pending Mentor Approval (`225` backend passed / `2` skipped, `14` frontend passed, `7/7` containers healthy, `11/11` HTTP endpoints `200`, `3/3` Prometheus targets `up`)
+
+- **Interactive Evaluation Engine (`datastack/api/replay_manager.py`):** Added **Quick Replay** (label-blind rotating chronological window with reproducible seed) and **Full Evaluation** (`42,721` held-out test rows once; exact match `TP=39, FP=8, FN=13, TN=42661`, `Recall=75%`, `Precision=82.98%`, `F1=0.7879`), keeping risk-policy tiers (`m8-v1.0`) separate from the fixed binary threshold (`0.225616`) and running strictly in memory so canonical persisted PostgreSQL tables stay untouched (distinct from the durable Kafka/PostgreSQL CLI ingestion pipeline).
+- **Streamlined Analyst UI:** Simplified sidebar to 6 sections (`Overview`, `Fraud Detection`, `Transactions`, `Fraud Investigation`, `System Health`, `About DataStack`), integrated plain-English explanations + collapsible **Advanced SHAP Details** inside `Fraud Investigation`, and moved `Model Performance`, `Risk Policy`, `Model Registry`, and historical `Advanced Drift Diagnostics` into expandable sections inside `About DataStack`.
+- **Deadlock Fix:** Replaced non-reentrant `threading.Lock` with `threading.RLock` in `ReplayManager` after `faulthandler` caught a shutdown deadlock in `stop() → get_status()`.
+
+---
+
 *Dataset-derived metrics in this log come from the **ULB / Worldline Credit Card Fraud Detection** dataset ([Kaggle source](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)) by ULB Machine Learning Group & Worldline under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) and [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/). Original DataStack code is licensed under **Apache-2.0** ([LICENSE](LICENSE)), not the third-party dataset; see [DATA_LICENSES.md](DATA_LICENSES.md).*

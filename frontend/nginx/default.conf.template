@@ -196,6 +196,105 @@ server {
         proxy_pass ${DATASTACK_BACKEND_URL}/api/v1/explain;
     }
 
+    # Allowlisted operational status & replay control routes
+    location = /api/v1/operations/summary {
+        default_type application/json;
+        if ($ds_host_allowed = 0) { return 403 '{"detail":"Disallowed Host header.","error_code":"HOST_FORBIDDEN"}'; }
+        if ($ds_origin_allowed = 0) { return 403 '{"detail":"Disallowed Origin header.","error_code":"ORIGIN_FORBIDDEN"}'; }
+        if ($ds_unsafe_uri = 1) { return 403 '{"detail":"Disallowed path sequence.","error_code":"PATH_FORBIDDEN"}'; }
+        if ($request_method != GET) { return 405 '{"detail":"HTTP method not permitted.","error_code":"METHOD_NOT_ALLOWED"}'; }
+        if ($args != "") { return 403 '{"detail":"Query parameters are not permitted.","error_code":"QUERY_PARAM_FORBIDDEN"}'; }
+        include /etc/nginx/snippets/security_headers.conf;
+        proxy_set_header Authorization "";
+        proxy_set_header Cookie "";
+        proxy_set_header X-API-Key "${DATASTACK_API_KEY}";
+        proxy_pass ${DATASTACK_BACKEND_URL}/api/v1/operations/summary;
+    }
+
+    location = /api/v1/system/status {
+        default_type application/json;
+        if ($ds_host_allowed = 0) { return 403 '{"detail":"Disallowed Host header.","error_code":"HOST_FORBIDDEN"}'; }
+        if ($ds_origin_allowed = 0) { return 403 '{"detail":"Disallowed Origin header.","error_code":"ORIGIN_FORBIDDEN"}'; }
+        if ($ds_unsafe_uri = 1) { return 403 '{"detail":"Disallowed path sequence.","error_code":"PATH_FORBIDDEN"}'; }
+        if ($request_method != GET) { return 405 '{"detail":"HTTP method not permitted.","error_code":"METHOD_NOT_ALLOWED"}'; }
+        if ($args != "") { return 403 '{"detail":"Query parameters are not permitted.","error_code":"QUERY_PARAM_FORBIDDEN"}'; }
+        include /etc/nginx/snippets/security_headers.conf;
+        proxy_set_header Authorization "";
+        proxy_set_header Cookie "";
+        proxy_set_header X-API-Key "${DATASTACK_API_KEY}";
+        proxy_pass ${DATASTACK_BACKEND_URL}/api/v1/system/status;
+    }
+
+    location = /api/v1/replay/status {
+        default_type application/json;
+        if ($ds_host_allowed = 0) { return 403 '{"detail":"Disallowed Host header.","error_code":"HOST_FORBIDDEN"}'; }
+        if ($ds_origin_allowed = 0) { return 403 '{"detail":"Disallowed Origin header.","error_code":"ORIGIN_FORBIDDEN"}'; }
+        if ($ds_unsafe_uri = 1) { return 403 '{"detail":"Disallowed path sequence.","error_code":"PATH_FORBIDDEN"}'; }
+        if ($request_method != GET) { return 405 '{"detail":"HTTP method not permitted.","error_code":"METHOD_NOT_ALLOWED"}'; }
+        if ($args != "") { return 403 '{"detail":"Query parameters are not permitted.","error_code":"QUERY_PARAM_FORBIDDEN"}'; }
+        include /etc/nginx/snippets/security_headers.conf;
+        proxy_set_header Authorization "";
+        proxy_set_header Cookie "";
+        proxy_set_header X-API-Key "${DATASTACK_API_KEY}";
+        proxy_pass ${DATASTACK_BACKEND_URL}/api/v1/replay/status;
+    }
+
+    location = /api/v1/replay/start {
+        default_type application/json;
+        if ($ds_host_allowed = 0) { return 403 '{"detail":"Disallowed Host header.","error_code":"HOST_FORBIDDEN"}'; }
+        if ($ds_origin_allowed = 0) { return 403 '{"detail":"Disallowed Origin header.","error_code":"ORIGIN_FORBIDDEN"}'; }
+        if ($ds_unsafe_uri = 1) { return 403 '{"detail":"Disallowed path sequence.","error_code":"PATH_FORBIDDEN"}'; }
+        if ($request_method != POST) { return 405 '{"detail":"HTTP method not permitted.","error_code":"METHOD_NOT_ALLOWED"}'; }
+        if ($args != "") { return 403 '{"detail":"Query parameters are not permitted.","error_code":"QUERY_PARAM_FORBIDDEN"}'; }
+        include /etc/nginx/snippets/security_headers.conf;
+        proxy_set_header Authorization "";
+        proxy_set_header Cookie "";
+        proxy_set_header X-API-Key "${DATASTACK_API_KEY}";
+        proxy_pass ${DATASTACK_BACKEND_URL}/api/v1/replay/start;
+    }
+
+    location = /api/v1/replay/pause {
+        default_type application/json;
+        if ($ds_host_allowed = 0) { return 403 '{"detail":"Disallowed Host header.","error_code":"HOST_FORBIDDEN"}'; }
+        if ($ds_origin_allowed = 0) { return 403 '{"detail":"Disallowed Origin header.","error_code":"ORIGIN_FORBIDDEN"}'; }
+        if ($ds_unsafe_uri = 1) { return 403 '{"detail":"Disallowed path sequence.","error_code":"PATH_FORBIDDEN"}'; }
+        if ($request_method != POST) { return 405 '{"detail":"HTTP method not permitted.","error_code":"METHOD_NOT_ALLOWED"}'; }
+        if ($args != "") { return 403 '{"detail":"Query parameters are not permitted.","error_code":"QUERY_PARAM_FORBIDDEN"}'; }
+        include /etc/nginx/snippets/security_headers.conf;
+        proxy_set_header Authorization "";
+        proxy_set_header Cookie "";
+        proxy_set_header X-API-Key "${DATASTACK_API_KEY}";
+        proxy_pass ${DATASTACK_BACKEND_URL}/api/v1/replay/pause;
+    }
+
+    location = /api/v1/replay/resume {
+        default_type application/json;
+        if ($ds_host_allowed = 0) { return 403 '{"detail":"Disallowed Host header.","error_code":"HOST_FORBIDDEN"}'; }
+        if ($ds_origin_allowed = 0) { return 403 '{"detail":"Disallowed Origin header.","error_code":"ORIGIN_FORBIDDEN"}'; }
+        if ($ds_unsafe_uri = 1) { return 403 '{"detail":"Disallowed path sequence.","error_code":"PATH_FORBIDDEN"}'; }
+        if ($request_method != POST) { return 405 '{"detail":"HTTP method not permitted.","error_code":"METHOD_NOT_ALLOWED"}'; }
+        if ($args != "") { return 403 '{"detail":"Query parameters are not permitted.","error_code":"QUERY_PARAM_FORBIDDEN"}'; }
+        include /etc/nginx/snippets/security_headers.conf;
+        proxy_set_header Authorization "";
+        proxy_set_header Cookie "";
+        proxy_set_header X-API-Key "${DATASTACK_API_KEY}";
+        proxy_pass ${DATASTACK_BACKEND_URL}/api/v1/replay/resume;
+    }
+
+    location = /api/v1/replay/stop {
+        default_type application/json;
+        if ($ds_host_allowed = 0) { return 403 '{"detail":"Disallowed Host header.","error_code":"HOST_FORBIDDEN"}'; }
+        if ($ds_origin_allowed = 0) { return 403 '{"detail":"Disallowed Origin header.","error_code":"ORIGIN_FORBIDDEN"}'; }
+        if ($ds_unsafe_uri = 1) { return 403 '{"detail":"Disallowed path sequence.","error_code":"PATH_FORBIDDEN"}'; }
+        if ($request_method != POST) { return 405 '{"detail":"HTTP method not permitted.","error_code":"METHOD_NOT_ALLOWED"}'; }
+        if ($args != "") { return 403 '{"detail":"Query parameters are not permitted.","error_code":"QUERY_PARAM_FORBIDDEN"}'; }
+        include /etc/nginx/snippets/security_headers.conf;
+        proxy_set_header Authorization "";
+        proxy_set_header Cookie "";
+        proxy_set_header X-API-Key "${DATASTACK_API_KEY}";
+        proxy_pass ${DATASTACK_BACKEND_URL}/api/v1/replay/stop;
+    }
+
     # Deny all other /api/ paths explicitly (no open proxy)
     location /api/ {
         default_type application/json;

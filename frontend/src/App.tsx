@@ -2,13 +2,10 @@ import { useEffect, useState } from "react";
 import type { ExplainResponse, PredictionResponse, TransactionRecord } from "./api/types";
 import { AppShell } from "./components/AppShell";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { DriftMonitoringPage } from "./pages/DriftMonitoringPage";
-import { ExplainabilityPage } from "./pages/ExplainabilityPage";
+import { AboutDataStackPage } from "./pages/AboutDataStackPage";
 import { FraudInvestigationPage } from "./pages/FraudInvestigationPage";
-import { ModelPerformancePage } from "./pages/ModelPerformancePage";
-import { ModelRegistryPage } from "./pages/ModelRegistryPage";
+import { LiveFraudDetectionPage } from "./pages/LiveFraudDetectionPage";
 import { OverviewPage } from "./pages/OverviewPage";
-import { RiskPolicyPage } from "./pages/RiskPolicyPage";
 import { SystemHealthPage } from "./pages/SystemHealthPage";
 import { TransactionsPage } from "./pages/TransactionsPage";
 import { getRouteDef, parseRouteFromHash, type RouteId } from "./utils/routes";
@@ -52,6 +49,13 @@ export function App() {
     switch (route) {
       case "overview":
         return <OverviewPage onNavigate={navigate} />;
+      case "fraud-detection":
+        return (
+          <LiveFraudDetectionPage
+            onInvestigate={handleInvestigate}
+            onExplain={handleInvestigate}
+          />
+        );
       case "transactions":
         return (
           <TransactionsPage
@@ -67,28 +71,14 @@ export function App() {
             onSelectTransaction={handleSelectTransaction}
             lastPrediction={lastPrediction}
             onPredictionResult={setLastPrediction}
-            onOpenExplainability={() => navigate("explainability")}
-          />
-        );
-      case "explainability":
-        return (
-          <ExplainabilityPage
-            selectedTransaction={selectedTx}
-            onSelectTransaction={handleSelectTransaction}
             lastExplanation={lastExplanation}
             onExplanationResult={setLastExplanation}
           />
         );
-      case "model-performance":
-        return <ModelPerformancePage />;
-      case "model-registry":
-        return <ModelRegistryPage />;
-      case "drift":
-        return <DriftMonitoringPage />;
-      case "risk-policy":
-        return <RiskPolicyPage />;
       case "system-health":
         return <SystemHealthPage />;
+      case "about":
+        return <AboutDataStackPage />;
     }
   }
 

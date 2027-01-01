@@ -1,15 +1,12 @@
 export type RouteId =
   | "overview"
+  | "fraud-detection"
   | "transactions"
   | "investigation"
-  | "explainability"
-  | "model-performance"
-  | "model-registry"
-  | "drift"
-  | "risk-policy"
-  | "system-health";
+  | "system-health"
+  | "about";
 
-export type NavGroupId = "WORKSPACE" | "MODEL INTELLIGENCE" | "MONITORING & GOVERNANCE";
+export type NavGroupId = "OPERATIONS" | "PLATFORM";
 
 export interface RouteDef {
   id: RouteId;
@@ -25,84 +22,85 @@ export const ROUTES: readonly RouteDef[] = [
     id: "overview",
     path: "#/",
     label: "Overview",
-    group: "WORKSPACE",
-    description: "Platform summary, dataset provenance, and module blueprints.",
-    keywords: ["home", "summary", "hero", "blueprint", "metrics"],
+    group: "OPERATIONS",
+    description: "Operational fraud statistics, risk distribution, and platform availability.",
+    keywords: ["home", "summary", "metrics", "risk", "operations"],
+  },
+  {
+    id: "fraud-detection",
+    path: "#/fraud-detection",
+    label: "Fraud Detection",
+    group: "OPERATIONS",
+    description: "Quick Replay and Full Evaluation over historical test transactions.",
+    keywords: ["replay", "detection", "evaluation", "quick", "full", "recall", "precision"],
   },
   {
     id: "transactions",
     path: "#/transactions",
     label: "Transactions",
-    group: "WORKSPACE",
-    description: "Paginated explorer of persisted historical transactions.",
+    group: "OPERATIONS",
+    description: "Paginated explorer of persisted transaction records and feature values.",
     keywords: ["explorer", "rows", "events", "pagination", "amount", "time"],
   },
   {
     id: "investigation",
     path: "#/investigation",
     label: "Fraud Investigation",
-    group: "WORKSPACE",
-    description: "On-demand risk scoring for a genuine persisted transaction.",
-    keywords: ["predict", "score", "risk", "tier", "advisory", "alert"],
-  },
-  {
-    id: "model-performance",
-    path: "#/model-performance",
-    label: "Model Performance",
-    group: "MODEL INTELLIGENCE",
-    description: "Historical offline evaluation across four model families.",
-    keywords: ["metrics", "ap", "roc", "auc", "confusion", "precision", "recall", "f1"],
-  },
-  {
-    id: "explainability",
-    path: "#/explainability",
-    label: "AI Explainability",
-    group: "MODEL INTELLIGENCE",
-    description: "Local TreeSHAP contributions and additivity verification.",
-    keywords: ["shap", "contributions", "waterfall", "features", "additivity"],
-  },
-  {
-    id: "model-registry",
-    path: "#/model-registry",
-    label: "Model Registry",
-    group: "MODEL INTELLIGENCE",
-    description: "Champion Registry Overview and verified startup snapshot.",
-    keywords: ["champion", "version", "checksum", "sha256", "snapshot", "mlflow"],
-  },
-  {
-    id: "drift",
-    path: "#/drift",
-    label: "Drift Monitoring",
-    group: "MONITORING & GOVERNANCE",
-    description: "Historical validation replay PSI and KS drift diagnostics.",
-    keywords: ["psi", "ks", "windows", "distribution", "shift", "fdr"],
-  },
-  {
-    id: "risk-policy",
-    path: "#/risk-policy",
-    label: "Risk Policy",
-    group: "MONITORING & GOVERNANCE",
-    description: "Read-only three-tier thresholds and validation outcomes.",
-    keywords: ["thresholds", "low", "medium", "high", "targets", "alerts"],
+    group: "OPERATIONS",
+    description: "On-demand risk scoring and transaction explanations for individual reviews.",
+    keywords: ["predict", "score", "risk", "explain", "shap", "advisory", "triage"],
   },
   {
     id: "system-health",
     path: "#/system-health",
     label: "System Health",
-    group: "MONITORING & GOVERNANCE",
-    description: "API liveness, serving readiness, and PostgreSQL availability.",
-    keywords: ["health", "ready", "status", "database", "postgres", "polling"],
+    group: "PLATFORM",
+    description: "Operational availability of API, model serving, database, and Kafka.",
+    keywords: ["health", "ready", "status", "database", "postgres", "kafka"],
+  },
+  {
+    id: "about",
+    path: "#/", // overridden below
+    label: "About DataStack",
+    group: "PLATFORM",
+    description: "Architecture, dataset, model performance, risk policy, registry, and drift diagnostics.",
+    keywords: [
+      "about",
+      "architecture",
+      "stack",
+      "dataset",
+      "license",
+      "benchmarks",
+      "model",
+      "performance",
+      "policy",
+      "registry",
+      "drift",
+      "psi",
+      "ks",
+    ],
   },
 ];
 
-export const NAV_GROUPS: readonly NavGroupId[] = [
-  "WORKSPACE",
-  "MODEL INTELLIGENCE",
-  "MONITORING & GOVERNANCE",
-];
+// Keep exact path for About DataStack clean and unambiguous.
+(ROUTES[5] as RouteDef).path = "#/about";
+
+export const NAV_GROUPS: readonly NavGroupId[] = ["OPERATIONS", "PLATFORM"];
+
+const LEGACY_HASH_MAP: Record<string, RouteId> = {
+  "/live-detection": "fraud-detection",
+  "/explainability": "investigation",
+  "/model-performance": "about",
+  "/risk-policy": "about",
+  "/model-registry": "about",
+  "/drift": "about",
+};
 
 export function parseRouteFromHash(hash: string): RouteId {
   const cleaned = hash.replace(/^#/, "").split("?")[0] || "/";
+  if (cleaned in LEGACY_HASH_MAP) {
+    return LEGACY_HASH_MAP[cleaned]!;
+  }
   const match = ROUTES.find((r) => r.path === `#${cleaned}`);
   return match ? match.id : "overview";
 }

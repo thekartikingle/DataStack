@@ -798,3 +798,166 @@ def test_database_readiness_recovery_without_api_restart(tmp_path: Path):
         assert client.get("/ready").status_code == 200
         assert client.get("/api/v1/transactions?page=1&page_size=5", headers=hdrs).status_code == 200
         repo.close()
+
+
+def test_replay_controls_operations_summary_and_system_status(tmp_path: Path):
+    from datastack.api.replay_manager import (
+        ReplayConflictError,
+        choose_quick_window,
+        compute_evaluation_metrics,
+    )
+
+    # Honest zero-denominator evaluation metrics
+    assert compute_evaluation_metrics(tp=0, fp=0, fn=0, tn=100) == {
+        "accuracy": 1.0,
+        "recall": None,
+        "precision": None,
+        "f1": None,
+    }
+    assert compute_evaluation_metrics(tp=39, fp=8, fn=13, tn=42661) == {
+        "accuracy": 0.999508,
+        "recall": 0.75,
+        "precision": 0.829787,
+        "f1": 0.787879,
+    }
+
+    # Quick Replay chooses distinct bounded chronological windows within test split
+    s1, a1, b1 = choose_quick_window(
+        test_start_row=242087, test_end_row=284807, window_size=2000, seed=None, previous_start_row=None
+    )
+    assert 242087 <= a1 <= b1 <= 284807 and (b1 - a1 + 1) == 2000
+    _, a2, b2 = choose_quick_window(
+        test_start_row=242087, test_end_row=284807, window_size=2000, seed=None, previous_start_row=a1
+    )
+    assert a2 != a1 and (b2 - a2 + 1) == 2000
+    # Reproducible with explicit seed
+    _, ar, br = choose_quick_window(
+        test_start_row=242087, test_end_row=284807, window_size=2000, seed=s1, previous_start_row=None
+    )
+    assert (ar, br) == (a1, b1)
+
+    class _FakeReplayManager:
+        def __init__(self) -> None:
+            self.state = "idle"
+            self.mode = "quick"
+            self.stopped = False
+
+        def probe_kafka_ready(self, timeout_seconds: float = 2.0) -> bool:
+            return True
+
+        def start(self, *, mode: str = "quick", window_size: int = 2000, seed: int | None = None, pace_ms: int = 0):
+            if self.state == "running":
+                raise ReplayConflictError("Replay is already running.")
+            self.state = "running"
+            self.mode = mode
+            return self.get_status(target=42721 if mode == "full" else window_size)
+
+        def pause(self):
+            if self.state != "running":
+                raise ReplayConflictError("Cannot pause.")
+            self.state = "paused"
+            return self.get_status()
+
+        def resume(self):
+            if self.state != "paused":
+                raise ReplayConflictError("Cannot resume.")
+            self.state = "running"
+            return self.get_status()
+
+        def stop(self, timeout_seconds: float = 5.0):
+            self.state = "stopped"
+            self.stopped = True
+            return self.get_status()
+
+        def shutdown(self) -> None:
+            self.stopped = True
+
+        def get_status(self, *, target: int = 0):
+            return {
+                "state": self.state,
+                "mode": self.mode,
+                "replay_run_id": "replay-test",
+                "seed": 42 if self.mode == "quick" else None,
+                "source_dataset": "ULB / Worldline Credit Card Fraud Detection (held-out test split)",
+                "dataset_sha256_verified": True,
+                "window_start_row": 242087,
+                "window_end_row": 284807,
+                "target_events": target,
+                "processed_count": 0,
+                "duplicate_skipped_count": 0,
+                "progress_ratio": 0.0,
+                "current_rate_eps": 0.0,
+                "elapsed_seconds": 0.0,
+                "avg_latency_ms": None,
+                "latest_batch_ms": None,
+                "avg_batch_ms": None,
+                "binary_threshold": 0.225616,
+                "actual_fraud_count": 0,
+                "actual_legit_count": 0,
+                "confusion_matrix": {"tp": 0, "fp": 0, "fn": 0, "tn": 0},
+                "evaluation_metrics": {"accuracy": None, "recall": None, "precision": None, "f1": None},
+                "risk_counts": {"LOW": 0, "MEDIUM": 0, "HIGH": 0},
+                "suspicious_count": 0,
+                "high_risk_count": 0,
+                "reconciled": True,
+                "error_message": None,
+                "started_at_utc": None,
+                "updated_at_utc": None,
+                "active_model": {"model_family": "random_forest", "registry_version": "2", "policy_version": "m8-v1.0"},
+                "recent_events": [],
+                "notable_events": [],
+            }
+
+    svc = _make_lightweight_serving(prob=0.90)
+    # Batch inference strictly rejects Class column and updates real activity stats
+    batch_preds, elapsed_ms = svc.predict_batch([_sample_features()])
+    assert len(batch_preds) == 1 and elapsed_ms >= 0.0
+    with pytest.raises(ValueError, match="Forbidden ground-truth"):
+        svc.predict_batch([{**_sample_features(), "Class": 1}])
+
+    fake_mgr = _FakeReplayManager()
+    repo = _FakeRepo(healthy=True)
+    repo.count_transactions = lambda: 100  # type: ignore[attr-defined]
+    app = create_app(
+        ApiConfig(api_key=TEST_API_KEY, project_root=tmp_path),
+        serving_service=svc,
+        monitoring_service=_make_lightweight_monitoring(),
+        tx_repository=repo,
+        replay_manager=fake_mgr,  # type: ignore[arg-type]
+        load_champion_on_startup=False,
+        load_monitoring_on_startup=False,
+        open_db_pool_on_startup=False,
+    )
+    client = TestClient(app, raise_server_exceptions=False)
+    hdrs = {"X-API-Key": TEST_API_KEY}
+
+    # Unauthenticated calls rejected
+    assert client.get("/api/v1/operations/summary").status_code == 401
+    assert client.get("/api/v1/system/status").status_code == 401
+    assert client.post("/api/v1/replay/start", json={"mode": "quick"}).status_code == 401
+
+    # Predict updates real operational activity stats
+    assert client.post("/api/v1/predict", json=_sample_features(), headers=hdrs).status_code == 200
+    summary = client.get("/api/v1/operations/summary", headers=hdrs)
+    assert summary.status_code == 200
+    body = summary.json()
+    assert body["transactions_analyzed"] == 2
+    assert body["suspicious_flagged"] == 2
+    assert body["high_risk_count"] == 2
+    assert body["stored_transactions"] == 100
+    assert body["service_availability"]["services_ready"] == 4
+
+    sys_status = client.get("/api/v1/system/status", headers=hdrs)
+    assert sys_status.status_code == 200
+    assert sys_status.json()["kafka_ready"] is True
+    assert sys_status.json()["transactions_stored"] == 100
+
+    # Replay lifecycle start (quick & full) -> conflict -> pause -> resume -> stop
+    assert client.post("/api/v1/replay/start", json={"mode": "quick", "window_size": 2000}, headers=hdrs).status_code == 200
+    assert client.post("/api/v1/replay/start", json={"mode": "full"}, headers=hdrs).status_code == 409
+    assert client.post("/api/v1/replay/pause", headers=hdrs).json()["state"] == "paused"
+    assert client.post("/api/v1/replay/resume", headers=hdrs).json()["state"] == "running"
+    assert client.post("/api/v1/replay/stop", headers=hdrs).json()["state"] == "stopped"
+
+    # Extra/forbidden fields rejected strictly
+    assert client.post("/api/v1/replay/start", json={"mode": "quick", "Class": 1}, headers=hdrs).status_code == 422

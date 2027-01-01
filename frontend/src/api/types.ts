@@ -355,3 +355,125 @@ export interface RiskPolicyResponse {
   serving_identity: ServingIdentity;
   snapshot_semantics: string;
 }
+
+export type ReplayState =
+  | "idle"
+  | "starting"
+  | "running"
+  | "paused"
+  | "stopping"
+  | "completed"
+  | "stopped"
+  | "error";
+
+export type ReplayMode = "quick" | "full";
+
+export interface ReplayStartRequest {
+  mode: ReplayMode;
+  window_size?: number;
+  seed?: number;
+  pace_ms?: number;
+}
+
+export type EvaluationOutcome = "TP" | "FP" | "FN" | "TN";
+
+export type ReplayEventItem = TransactionRecord & {
+  model_score: number;
+  risk_tier: RiskTier;
+  recommendation: string;
+  binary_prediction: 0 | 1;
+  actual_label: 0 | 1;
+  outcome: EvaluationOutcome;
+  latency_ms: number;
+};
+
+export interface ActiveModelSummary {
+  model_family: string;
+  registry_version: string;
+  policy_version: string;
+}
+
+export interface EvaluationMetricsSummary {
+  accuracy: number | null;
+  recall: number | null;
+  precision: number | null;
+  f1: number | null;
+}
+
+export interface ReplayStatusResponse {
+  state: ReplayState;
+  mode: ReplayMode;
+  replay_run_id: string | null;
+  seed: number | null;
+  source_dataset: string;
+  dataset_sha256_verified: boolean;
+  window_start_row: number;
+  window_end_row: number;
+  target_events: number;
+  processed_count: number;
+  duplicate_skipped_count: number;
+  progress_ratio: number;
+  current_rate_eps: number;
+  elapsed_seconds: number;
+  avg_latency_ms: number | null;
+  latest_batch_ms: number | null;
+  avg_batch_ms: number | null;
+  binary_threshold: number | null;
+  actual_fraud_count: number;
+  actual_legit_count: number;
+  confusion_matrix: ConfusionMatrix;
+  evaluation_metrics: EvaluationMetricsSummary;
+  risk_counts: Record<RiskTier, number>;
+  suspicious_count: number;
+  high_risk_count: number;
+  reconciled: boolean;
+  error_message: string | null;
+  started_at_utc: string | null;
+  updated_at_utc: string | null;
+  active_model: ActiveModelSummary | null;
+  recent_events: ReplayEventItem[];
+  notable_events: ReplayEventItem[];
+}
+
+export interface ServiceAvailability {
+  api_ready: boolean;
+  serving_ready: boolean;
+  database_ready: boolean;
+  kafka_ready: boolean;
+  services_ready: number;
+  services_total: number;
+}
+
+export interface SystemStatusResponse extends ServiceAvailability {
+  transactions_stored: number | null;
+  replay_state: ReplayState;
+  active_model: ActiveModelSummary | null;
+  checked_at_utc: string;
+}
+
+export interface OperationsSummaryResponse {
+  transactions_analyzed: number;
+  suspicious_flagged: number;
+  high_risk_count: number;
+  risk_distribution: Record<RiskTier, number>;
+  stored_transactions: number | null;
+  investigation_activity: {
+    predictions_run: number;
+    explanations_run: number;
+  };
+  avg_latency_ms: number | null;
+  latest_latency_ms: number | null;
+  replay: {
+    state: ReplayState;
+    mode?: ReplayMode;
+    processed_count: number;
+    target_events: number;
+    progress_ratio: number;
+    current_rate_eps: number;
+    suspicious_count: number;
+    high_risk_count: number;
+  };
+  service_availability: ServiceAvailability;
+  active_model: ActiveModelSummary | null;
+  updated_at_utc: string;
+}

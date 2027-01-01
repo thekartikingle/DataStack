@@ -255,8 +255,36 @@ class ServingService:
         self._startup_error: str | None = None
         self._semaphore = threading.BoundedSemaphore(value=max_concurrent_inference)
         self._predict_lock = threading.Lock()
+        self._stats_lock = threading.Lock()
+        self._predictions_count = 0
+        self._explanations_count = 0
+        self._tier_counts: dict[str, int] = {"LOW": 0, "MEDIUM": 0, "HIGH": 0}
+        self._total_predict_latency_ms = 0.0
+        self._last_predict_latency_ms: float | None = None
         self._metrics = metrics
         self._logger = get_structured_logger("datastack.api.inference")
+
+    def get_activity_stats(self) -> dict[str, Any]:
+        """Return real in-process prediction and explanation counts and latency."""
+        with self._stats_lock:
+            avg_ms = (
+                round(self._total_predict_latency_ms / self._predictions_count, 2)
+                if self._predictions_count > 0
+                else None
+            )
+            return {
+                "predictions_count": self._predictions_count,
+                "explanations_count": self._explanations_count,
+                "tier_counts": dict(self._tier_counts),
+                "suspicious_count": self._tier_counts["MEDIUM"] + self._tier_counts["HIGH"],
+                "high_risk_count": self._tier_counts["HIGH"],
+                "avg_latency_ms": avg_ms,
+                "last_latency_ms": (
+                    round(self._last_predict_latency_ms, 2)
+                    if self._last_predict_latency_ms is not None
+                    else None
+                ),
+            }
 
     def set_metrics(self, metrics: DataStackMetrics) -> None:
         self._metrics = metrics
@@ -309,8 +337,17 @@ class ServingService:
                     lower_threshold=snap.lower_threshold,
                     upper_threshold=snap.upper_threshold,
                 )
+                elapsed_s = time.monotonic() - start
                 if self._metrics is not None:
-                    self._metrics.prediction_duration_seconds.observe(time.monotonic() - start)
+                    self._metrics.prediction_duration_seconds.observe(elapsed_s)
+                tier_key = str(risk["risk_tier"]).upper()
+                with self._stats_lock:
+                    self._predictions_count += 1
+                    if tier_key in self._tier_counts:
+                        self._tier_counts[tier_key] += 1
+                    elapsed_ms = elapsed_s * 1000.0
+                    self._total_predict_latency_ms += elapsed_ms
+                    self._last_predict_latency_ms = elapsed_ms
                 return {
                     "model_score": risk["model_score"],
                     "score_type": snap.score_semantics,
@@ -345,6 +382,77 @@ class ServingService:
             )
             raise
 
+    def predict_batch(self, feature_rows: list[Mapping[str, object]]) -> tuple[list[dict[str, Any]], float]:
+        """Score a bounded batch of 30-feature rows (no Class/metadata) using the verified champion.
+
+        Returns ``(predictions, elapsed_ms)`` without mutating the model or policy thresholds.
+        """
+        import pandas as pd
+
+        if not feature_rows:
+            return [], 0.0
+        snap = self.require_snapshot()
+        ordered_cols = list(MODEL_FEATURE_COLUMNS)
+        matrix: list[list[float]] = []
+        for row in feature_rows:
+            if "Class" in row or "class" in row:
+                raise ValueError("Forbidden ground-truth label column present in inference batch.")
+            vec: list[float] = []
+            for col in ordered_cols:
+                val = row[col]
+                if isinstance(val, bool) or not isinstance(val, (int, float)):
+                    raise ValueError(f"Invalid feature value for {col!r}.")
+                fval = float(val)
+                if not math.isfinite(fval):
+                    raise ValueError(f"Non-finite feature value for {col!r}.")
+                vec.append(fval)
+            matrix.append(vec)
+        X_batch = pd.DataFrame(matrix, columns=ordered_cols)
+
+        start = time.monotonic()
+        if not self._semaphore.acquire(blocking=False):
+            raise ServiceOverloadedError("Inference capacity limit reached; retry shortly.")
+        try:
+            with self._predict_lock:
+                probs = snap.model.predict_proba(X_batch)[:, snap.fraud_class_index]
+            elapsed_s = time.monotonic() - start
+            elapsed_ms = elapsed_s * 1000.0
+            results: list[dict[str, Any]] = []
+            batch_tiers: dict[str, int] = {"LOW": 0, "MEDIUM": 0, "HIGH": 0}
+            for raw_score in probs:
+                score = float(raw_score)
+                if not math.isfinite(score) or score < 0.0 or score > 1.0:
+                    raise ServingUnavailableError("Model returned an invalid non-finite or out-of-range score.")
+                risk = classify_risk_score(
+                    score,
+                    lower_threshold=snap.lower_threshold,
+                    upper_threshold=snap.upper_threshold,
+                )
+                tier_key = str(risk["risk_tier"]).upper()
+                if tier_key in batch_tiers:
+                    batch_tiers[tier_key] += 1
+                results.append(
+                    {
+                        "model_score": float(risk["model_score"]),
+                        "risk_tier": tier_key,
+                        "recommendation": str(risk["recommendation"]),
+                        "lower_threshold": float(risk["lower_threshold"]),
+                        "upper_threshold": float(risk["upper_threshold"]),
+                    }
+                )
+            if self._metrics is not None:
+                self._metrics.prediction_duration_seconds.observe(elapsed_s)
+            per_tx_ms = elapsed_ms / len(results)
+            with self._stats_lock:
+                self._predictions_count += len(results)
+                for k, v in batch_tiers.items():
+                    self._tier_counts[k] += v
+                self._total_predict_latency_ms += elapsed_ms
+                self._last_predict_latency_ms = per_tx_ms
+            return results, elapsed_ms
+        finally:
+            self._semaphore.release()
+
     def explain(self, features: Mapping[str, object], *, top_k: int = 10) -> dict[str, Any]:
         start = time.monotonic()
         try:
@@ -365,6 +473,8 @@ class ServingService:
                     )
                 if self._metrics is not None:
                     self._metrics.explanation_duration_seconds.observe(time.monotonic() - start)
+                with self._stats_lock:
+                    self._explanations_count += 1
                 return {
                     "model_score": exp["fraud_class_model_score"],
                     "score_type": exp["score_type"],

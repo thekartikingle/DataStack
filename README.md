@@ -1,198 +1,296 @@
+<div align="center">
+
 # DataStack
 
 **Financial Fraud & Risk Intelligence Platform with Data Reliability**
 
-*Designed & Developed by **Kartik Ingle*** · Original code licensed under [Apache-2.0](LICENSE)
+*End-to-end fraud detection, explainable risk triage, durable event streaming, and interactive model evaluation.*
 
-> **Project Status:** **All 14 development milestones completed (`14/14 — 100%`)** (M1–M13 commits `4619631`..`01eae46`; M14 mentor approved; final GitHub Actions verification and `v1.0.0` publication pending).
-> **Security & Scope Notice:** DataStack is a local-first portfolio system using historical ULB/Worldline dataset replay — **not** live banking software, **not** PCI DSS–certified, and **not** production-security-cleared. All risk tiers are **advisory only** and never execute or block real payments.
+[![License: Apache-2.0](https://img.shields.io/badge/Code%20License-Apache--2.0-111827.svg)](LICENSE)
+[![Python 3.11](https://img.shields.io/badge/Python-3.11-111827.svg)](pyproject.toml)
+[![React 19](https://img.shields.io/badge/Frontend-React%2019%20%2B%20TypeScript-111827.svg)](frontend/package.json)
+[![Docker Compose](https://img.shields.io/badge/Infrastructure-Docker%20Compose-111827.svg)](docker-compose.yml)
+[![Tests: 239 Passing](https://img.shields.io/badge/Tests-225%20Backend%20%7C%2014%20Frontend-111827.svg)](#testing-monitoring--security)
 
----
+**Designed & Developed by Kartik Ingle**
 
-## Problem Statement
+</div>
 
-Most fraud-detection portfolio projects stop at a notebook that shuffles time-ordered data, leaks `Class`, celebrates 99.88% accuracy on a 0.17% minority class, and omits ingestion reliability, lifecycle governance, explainability, observability, or container security.
-
-**DataStack** treats fraud intelligence as an end-to-end engineering system: verifying raw provenance, isolating ground-truth labels, persisting streaming events reliably with deterministic identity, comparing models honestly on chronological splits, explaining individual scores with TreeSHAP, enforcing versioned advisory policies, and shipping hardened non-root containers behind CI security gates.
-
----
-
-## Key Capabilities
-
-- **Verified Data Governance & Contracts (M1–M3):** Standard-library dataset manifest, SHA-256 verification, immutable `TransactionEvent` contracts (`event_id = SHA-256(dataset_sha:row:source_row_id)`), separate `GroundTruthLabel`, streaming quality audit (`284,807` valid, `0` rejected), and monotonic-clock historical replay.
-- **At-Least-Once Kafka & Idempotent PostgreSQL Lineage (M4–M5):** Single-node KRaft Kafka (`datastack.transactions.v1`, 3 partitions, RF=1) with idempotent producer and fail-fast manual-commit consumer persisting transactions and Kafka coordinate lineage to PostgreSQL **before** synchronous offset commits.
-- **Leak-Free Chronological ML & Model Registry (M6–M9):** 70/15/15 chronological split (`train=199,364`, `val=42,722`, `test=42,721`), train-only preprocessing, 4 evaluated models (`LogisticRegression`, `RandomForest`, `XGBoost`, label-free `IsolationForest`), MLflow `3.19.0` alias-based registry (`champion=random_forest v2`), and historical PSI/KS drift monitoring (`schema 1.1`).
-- **Verified Explainability & Advisory Risk Policy (M8):** Exact local and global TreeSHAP (`tree_path_dependent`, `raw` / `predict_proba`, residual `~1.2e-13`) paired with validation-only 3-tier policy `m8-v1.0` (`LOW` / `MEDIUM` / `HIGH`).
-- **Hardened Serving, Dashboard & Observability (M10–M13):** FastAPI immutable startup snapshot (`X-API-Key`, strict Pydantic v2, `64 KiB` body cap, bounded concurrency `max=4`, read-only `psycopg_pool`), React 19 + TypeScript Monospace Blueprint dashboard (9 API-driven pages, zero browser secrets), hardened Nginx `1.30.9` reverse proxy, Prometheus/Grafana monitoring with 5 alert rules, digest-pinned non-root containers, least-privilege PostgreSQL roles, and 4-job SHA-pinned GitHub Actions CI.
-- **Reproducible Benchmarking & Portfolio Docs (M14):** Standard-library/existing-dep benchmark CLI (`datastack.benchmarks`), Mermaid architecture suite, 60-second demo script, portfolio/interview guide, and draft `v1.0.0` release notes.
+> **Scope & Safety Notice:** DataStack is a local-first portfolio engineering platform operating on **historical ULB/Worldline dataset replay**. It is **not** live banking software, **not** PCI DSS–certified, and **not** production-security-cleared. All risk tiers are **advisory recommendations** for human analysts and never approve, block, or execute real payments.
 
 ---
 
-## Architecture Overview
+## Table of Contents
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for all **8 detailed Mermaid diagrams** (high-level system, Kafka replay flow, PostgreSQL ER schema, ML lifecycle, serving & SHAP, security boundaries, Prometheus/Grafana, and CI/security workflow).
+- [The Problem](#the-problem)
+- [Product Features & Dashboard](#product-features--dashboard)
+- [System Architecture](#system-architecture)
+- [Technology Stack](#technology-stack)
+- [Dataset & Chronological Methodology](#dataset--chronological-methodology)
+- [Quick Replay & Full Evaluation](#quick-replay--full-evaluation)
+- [Verified Evaluation Results](#verified-evaluation-results)
+- [Explainable AI (SHAP)](#explainable-ai-shap)
+- [Industry Applications](#industry-applications)
+- [Demo](#demo)
+- [Local Setup (Docker & PowerShell)](#local-setup-docker--powershell)
+- [Testing, Monitoring & Security](#testing-monitoring--security)
+- [Documentation](#documentation)
+- [Limitations & Production Requirements](#limitations--production-requirements)
+- [Dataset Attribution, Licensing & Author](#dataset-attribution-licensing--author)
+
+---
+
+## The Problem
+
+Real-world payment fraud is rare (**0.1727%** in the ULB/Worldline dataset), time-ordered, and operationally costly on both sides:
+
+- **Missed fraud** causes direct financial losses and customer trust damage.
+- **False alarms** overwhelm fraud analysts with unnecessary review queues.
+
+Many fraud-detection demos stop at a notebook that randomly shuffles chronological data, leaks the target label into preprocessing, reports misleading **99.88% accuracy**, and ignores streaming reliability, explainability, observability, and API security.
+
+**DataStack** approaches fraud intelligence as a complete engineering platform: strict data contracts, label-isolated Kafka-to-PostgreSQL persistence, leak-free chronological model comparison, interactive replay evaluation, plain-English SHAP explanations, hardened container serving, and automated CI security checks.
+
+---
+
+## Product Features & Dashboard
+
+The analyst console uses a clean monochrome blueprint interface organized into **six focused sections**:
+
+| Group | Section | Purpose |
+|---|---|---|
+| **Operations** | **Overview** | Real-time operational statistics from the running backend: transactions analyzed, suspicious alerts, high-risk count, risk distribution, replay progress, latency, and service availability. |
+| **Operations** | **Fraud Detection** | Interactive **Quick Replay** and **Full Evaluation** engine with `Start`, `Pause`, `Resume`, and `Stop` controls, confusion-matrix counts, separate risk-level distribution (`Low Risk`, `Needs Review`, `High Risk`) with plain-English guides, and binary evaluation metrics. |
+| **Operations** | **Transactions** | Server-side paginated explorer over persisted PostgreSQL records showing elapsed time, unspecified-currency amount, anonymized features, and copyable deterministic event IDs (ground-truth labels excluded). |
+| **Operations** | **Fraud Investigation** | Individual transaction scoring, advisory risk recommendations, and integrated plain-English risk-factor explanations with expandable **Advanced SHAP Details**. |
+| **Platform** | **System Health** | Live operational availability across FastAPI, model serving, PostgreSQL, and Apache Kafka. |
+| **Platform** | **About DataStack** | Consolidated reference containing project overview, architecture, stack, dataset attribution, benchmarks, industry applications, and expandable **Model Performance**, **Risk Policy**, **Model Registry**, and **Model Reliability → Advanced Drift Diagnostics** (historical validation only). |
+
+*Zero API keys or secrets are bundled into the browser; all requests route through a hardened reverse proxy that injects credentials server-side.*
+
+---
+
+## System Architecture
+
+DataStack maintains a clear separation between its **durable Kafka/PostgreSQL ingestion pipeline** and its **in-memory interactive inference replay engine**:
 
 ```mermaid
 flowchart LR
-    CSV["ULB CSV<br/>(284,807 rows)"] --> AUDIT["Quality Audit<br/>& Offline ML"]
-    AUDIT --> MLF["MLflow Registry<br/>(champion=RF v2)"]
-    CSV --> REPLAY["Historical Replay<br/>(No Class)"] --> KAFKA["Kafka KRaft<br/>3p, RF=1"] --> PERSIST["DB-Before-Offset<br/>Consumer"] --> PG[("PostgreSQL 16<br/>(ro + ingest roles)")]
-    MLF -. "Startup verified snapshot" .-> API["FastAPI (non-root)<br/>On-Request Scoring/SHAP"]
-    PG -- "SELECT only" --> API
-    NGINX["Nginx 1.30.9<br/>React 19 SPA"] -- "Server-side X-API-Key" --> API
-    API & EXP["Exporter :9101"] --> PROM["Prometheus :9090"] --> GRAF["Grafana :3000"]
+    CSV["ULB / Worldline CSV<br/>(284,807 rows · gitignored)"]
+
+    subgraph Offline["Offline Training & Governance"]
+        AUDIT["Schema Audit<br/>& Chronological 70/15/15 Split"]
+        MLF["MLflow Registry<br/>(champion = Random Forest v2)"]
+        AUDIT --> MLF
+    end
+
+    subgraph Persist["Kafka / PostgreSQL Ingestion Pipeline"]
+        REPLAY["CLI Replay Engine<br/>(No Class labels)"]
+        KAFKA["Apache Kafka KRaft<br/>(3 partitions, RF=1)"]
+        CONS["Manual-Commit Consumer<br/>(DB commit before offset)"]
+        PG[("PostgreSQL 16<br/>(canonical tx + isolated labels)")]
+        REPLAY --> KAFKA --> CONS --> PG
+    end
+
+    subgraph Eval["In-Memory Replay & On-Request Serving"]
+        API["FastAPI Backend (non-root)<br/>• Quick Replay / Full Evaluation<br/>• /predict & /explain (TreeSHAP)"]
+    end
+
+    subgraph Edge["Analyst Console & Monitoring"]
+        NGINX["Nginx 1.30.9 Proxy<br/>React 19 SPA (:8080)"]
+        PROM["Prometheus (:9090)<br/>+ Grafana (:3000)"]
+    end
+
+    CSV --> AUDIT
+    CSV --> REPLAY
+    CSV -. "SHA-256 verified<br/>held-out test split (ro)" .-> API
+    MLF -. "Verified startup snapshot<br/>+ m8-v1.0 policy" .-> API
+    PG -- "SELECT only<br/>(datastack_ro_user)" --> API
+    NGINX -- "Server-side X-API-Key" --> API
+    API & EXP["Exporter (:9101)"] --> PROM
 ```
 
-> **Clarification:** Automatic streaming inference inside Kafka consumers is **not** implemented. Scoring and TreeSHAP run strictly **on request** via FastAPI.
+- **Kafka/PostgreSQL ingestion pipeline:** Streams historical transactions without `Class`, persists canonical records and Kafka coordinate lineage to PostgreSQL **before** committing Kafka offsets synchronously (at-least-once delivery with idempotent storage), and stores ground-truth labels in a separate table.
+- **In-memory inference replay (`Fraud Detection`):** Reads the SHA-256-verified held-out test split (`242087–284807`) in bounded batches, scores transactions through the loaded Random Forest champion, and evaluates predictions separately against ground-truth labels—keeping canonical persisted PostgreSQL tables completely untouched.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for all **8 detailed Mermaid diagrams** covering ingestion sequences, database ER schema, ML lifecycle, serving security boundaries, observability, and CI workflows.
 
 ---
 
 ## Technology Stack
 
-| Layer | Technologies (Pinned Local Versions) |
+| Purpose | Technologies (Pinned Versions) |
 |---|---|
-| Data & Replay | Python `3.11`, standard library, `pandas==2.3.3`, `numpy==2.4.6` |
-| Streaming & Storage | Apache Kafka `3.9.0` KRaft (`confluent-kafka==2.16.2`), PostgreSQL `16.6-alpine` (`psycopg==3.3.11`, `psycopg-pool==3.3.4`) |
-| ML, XAI & MLOps | `scikit-learn==1.9.1`, `xgboost==3.2.0` (CPU), `shap==0.51.0`, `mlflow==3.19.0` (SQLite backend), `joblib==1.6.0` |
-| Serving & Security | `fastapi==0.170.5`, `uvicorn==0.58.0`, `pydantic==2.14.4`, Nginx `1.30.9-alpine` (Alpine `3.24.4`) |
-| Frontend | React `19.3.1`, TypeScript `7.1.2` (strict), Vite `8.4.6`, Tailwind CSS `4.3.5`, Recharts `3.11.3`, TanStack Query `5.109.0`, JetBrains Mono (`OFL-1.1`) |
-| Observability | `prometheus-client==0.27.0`, Prometheus `v2.55.1`, Grafana `11.3.1`, structured redacted JSON logs |
-| CI & Security Scanning | GitHub Actions (SHA-pinned), `pytest==9.2.0`, `vitest==5.1.2`, Trivy `0.58.1`, Gitleaks `v8.21.2`, `pip-audit==2.8.0`, `npm audit` |
+| **Data Reliability & Contracts** | Python `3.11`, standard library, `pandas==2.3.3`, `numpy==2.4.6`, SHA-256 deterministic event identity |
+| **Event Streaming & Storage** | Apache Kafka `3.9.0` KRaft (`confluent-kafka==2.16.2`), PostgreSQL `16.6-alpine` (`psycopg==3.3.11`, `psycopg-pool==3.3.4`), versioned SQL migrations |
+| **ML, Explainability & Registry** | `scikit-learn==1.9.1`, `xgboost==3.2.0` (CPU), `shap==0.51.0` (TreeSHAP), `mlflow==3.19.0` (SQLite backend), `joblib==1.6.0` |
+| **API & Edge Security** | `fastapi==0.170.5`, `uvicorn==0.58.0`, `pydantic==2.14.4`, Nginx `1.30.9-alpine` (Alpine `3.24.4`), constant-time `X-API-Key` auth |
+| **Frontend Console** | React `19.3.1`, TypeScript `7.1.2` (strict), Vite `8.4.6`, Tailwind CSS `4.3.5`, Recharts `3.11.3`, TanStack Query `5.109.0`, JetBrains Mono |
+| **Observability** | `prometheus-client==0.27.0`, Prometheus `v2.55.1`, Grafana `11.3.1`, structured redacted JSON logs |
+| **Testing & DevSecOps CI** | `pytest==9.2.0`, `vitest==5.1.2`, Docker Compose, GitHub Actions (SHA-pinned), Trivy `0.58.1`, Gitleaks `v8.21.2`, `pip-audit==2.8.0`, `npm audit` |
 
 ---
 
-## Genuine Dataset Provenance
+## Dataset & Chronological Methodology
 
-- **Dataset:** ULB / Worldline Credit Card Fraud Detection ([Kaggle source](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud))
-- **Attribution:** Machine Learning Group, Université Libre de Bruxelles (ULB), in research collaboration with Worldline.
-- **Local Path (gitignored, immutable):** `data/raw/creditcard.csv` (`150,828,752` bytes)
-- **Local Reference SHA-256:** `76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89` *(local reference identity, not cryptographic publisher authentication)*
-- **Measured Counts:** `31` columns; `284,807` rows (`284,315` legitimate, `492` fraud, `0.172749%` prevalence); `1,081` informational duplicate numeric rows (not deduplicated).
-- **Licensing:** Database made available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) and contents under [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/) (reviewed `2026-12-29`). Raw datasets, derived replay outputs, model binaries, and raw reports are kept strictly local (`redistribution_permitted=False` project policy). Aggregate metrics reported in this repository are Produced Works / summaries containing ODbL attribution notice; see [DATA_LICENSES.md](DATA_LICENSES.md) for conditional derivative-database obligations.
-
----
-
-## Measured Model Performance (Chronological 70/15/15 Split)
-
-Split boundaries: `train=199,364` (`384` fraud), `validation=42,722` (`56` fraud), `test=42,721` (`52` fraud); `0` cross-split exact feature duplicates.
-
-| Model Family | Val AP | Test AP | Test ROC-AUC | Val Max-F1 Thr | Test Precision | Test Recall | Test F1 | Test CM (`TN/FP/FN/TP`) |
-|---|---:|---:|---:|---:|---:|---:|---:|---|
-| Majority all-zero baseline | — | `0.0012` | `0.5000` | — | `0.0000` | `0.0000` | `0.0000` | `42669 / 0 / 52 / 0` |
-| `logistic_regression` (M6 reused) | `0.8394` | `0.7069` | `0.9772` | `0.999993` | `0.9429` | `0.6346` | `0.7586` | `42667 / 2 / 19 / 33` |
-| **`random_forest` (`rf_06`, Selected `champion` v2)** | **`0.8764`** | **`0.7803`** | **`0.9591`** | **`0.225616`** | **`0.8298`** | **`0.7500`** | **`0.7879`** | **`42661 / 8 / 13 / 39`** |
-| `xgboost` (`xgb_05`, CPU) | `0.8676` | `0.7621` | `0.9810` | `0.948498` | `0.7800` | `0.7500` | `0.7647` | `42658 / 11 / 13 / 39` |
-| `isolation_forest` (`if_04`, label-free) | `0.0396` | `0.0533` | `0.9396` | `0.064334` | `0.0870` | `0.5000` | `0.1481` | `42396 / 273 / 26 / 26` |
-
-### Explainability & Advisory Risk Policy (`m8-v1.0`, Validation-Only)
-- **TreeSHAP:** Local (`row=223619`) and global (`n=500`, `seed=42`, top features `V12`, `V14`, `V4`, `V11`, `V10`) explanations with verified additivity (`max residual = 1.228e-13 <= 1e-6`).
-- **3-Tier Policy (`m8-v1.0`):** `L=0.059700642980824024`, `H=0.14545796133835204` → `HIGH` precision **`81.03%`** (target `>= 80%`), combined alert rate **`3.86 / 1,000`** (`165 / 42,722`, target `<= 5 / 1,000`), combined recall **`91.07%`** (`51 / 56`), missed in `LOW`: **`5`**.
-- **Historical Drift (`schema 1.1`):** 5 validation windows (`42,722` tx vs `train` reference), `score_PSI` **`0.0418`–`0.0596`** (all `< 0.10`), `165` combined alerts (exact match with M8).
+- **Source:** ULB / Worldline Credit Card Fraud Detection ([Kaggle](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)) — `284,807` historical European cardholder transactions (`284,315` legitimate, `492` fraud, `0.172749%` prevalence).
+- **Features:** Elapsed seconds (`Time`), transaction amount with unspecified currency (`Amount`), and 28 anonymized PCA-derived components (`V1–V28`).
+- **Chronological 70 / 15 / 15 Split (no random shuffling):**
+  - **Train:** `199,364` rows (`384` fraud) — rows `1–199,364`
+  - **Validation:** `42,722` rows (`56` fraud) — rows `199,365–242,086`
+  - **Held-Out Test:** `42,721` rows (`52` fraud) — rows `242,087–284,807`
+- **Leakage Controls:** Preprocessing fits on training data only; `Class` labels are strictly excluded from all inference payloads; hyperparameters, model selection (`Average Precision`), classification thresholds, and 3-tier risk-policy thresholds were chosen on validation data only.
 
 ---
 
-## Measured Local System Benchmarks (M14, Genuine Data)
+## Quick Replay & Full Evaluation
 
-Hardware: Windows 11 / AMD64 (16 logical CPUs), Python `3.11.0`, Docker Desktop single-node stack. Full machine-readable evidence resides locally under gitignored `artifacts/m14/`. *(Client-observed latencies include HTTP/JSON/auth/proxy overhead — not pure model execution time.)*
+Inside **Fraud Detection**, analysts can run genuine historical inference interactively against the verified **Random Forest (`v2`)** champion:
 
-### 1. Isolated Kafka & PostgreSQL (`1,000` events × 3 reps; `public` table counts `100/100/215` unchanged)
-- **Kafka producer (`acks=all`, idempotent):** **`1,832 – 2,122 events/s`** (`0.47 – 0.55s`)
-- **PostgreSQL single-event persist:** **`66.1 – 67.0 events/s`** (~`15 ms` fsync commit per event)
-- **End-to-end (produce → consume → DB commit-before-offset → sync Kafka commit):** **`54.3 – 55.4 events/s`** (`18.1 – 18.4s`, `reconciled=true`)
-- **Idempotent replay (`1,000` existing rows, new `replay_run_id`):** `0` inserted, `1,000` existing identical, `1,000` new lineage (`49.4 events/s`)
-- *Note:* `public` row counts matched before and after (`100/100/215`); counts alone do not prove complete row content integrity. `10,000` and `50,000` × 3 fresh-insert Kafka+PG workloads were **not** executed in this session due to per-message fsync duration (~`54 min` projected for 150k single-event sync commits).
-
-### 2. Local ML Inference & TreeSHAP (`random_forest.joblib`, `n=3` reps, 15/15 artifacts unchanged)
-- **Model load:** `170.9 – 282.6 ms` | **TreeExplainer init:** `2,891.1 ms` (cold), `38.1 – 40.3 ms` (warm)
-- **Single-record `predict_proba` + policy (`n=1,000 × 3`):** p50 `76.5 – 85.2 ms`, p95 `102.1 – 122.6 ms`, p99 `126.2 – 130.6 ms`, **`11.1 – 11.8 records/s`**
-- **Batch `predict_proba` + policy:** `batch_1`: `9.7 rps` | `batch_10`: `82.3 rps` | `batch_100`: `931.7 rps` | **`batch_1000`: `7,590.6 – 7,805.1 records/s` (`0.13 ms/rec`)**
-- **Single-record TreeSHAP (`n=100 × 3`):** p50 `138.9 – 140.0 ms`, p95 `152.7 – 152.8 ms`, p99 `156.4 – 159.3 ms`, **`7.14 – 7.17 explanations/s`**, `max residual = 1.224e-13`
-
-### 3. Containerized API & Nginx Concurrency (`c=1, 5, 10, 20`; `3` reps; `1,000` ordinary / `100` SHAP)
-- **Total measured HTTP requests:** **`146,400`** → **`128,451` HTTP `200`** (`120,000` successful `GET`s + `8,451` successful `POST`s), **`17,948` HTTP `503`** (expected backpressure from `DATASTACK_MAX_CONCURRENT_INFERENCE=4`; **never** counted as success), and **`1` timeout**.
-- **Direct `/health`:** **`169.6–406.1 rps`** (p50 `4.6 ms` @ `c=1`, `47.9 ms` @ `c=20`, `0` errors)
-- **Direct `/api/v1/transactions?page=1&page_size=20`:** `88–125 rps` (p50 `10.7 ms` @ `c=1`, `175.3 ms` @ `c=20`, `0` errors)
-- **Direct `POST /api/v1/predict` (`c=1`):** `3,000/3,000` `200 OK`, p50 `126.2 ms`, p95 `151.4 ms`, `4.6–7.9 rps` *(at `c=5/10/20`, `DATASTACK_MAX_CONCURRENT_INFERENCE=4` fast-failed excess load with `503 SERVICE_OVERLOADED`)*
-- **Direct `POST /api/v1/explain` (`c=1`):** `300/300` `200 OK`, p50 `160.7 ms`, p95 `183.0 ms`, `6.1–6.6 rps`
-- **Nginx-proxied (`127.0.0.1:8080`):** `/health` `147–342 rps` (p50 `6.3 ms` @ `c=1`), `/transactions` `75–133 rps` (p50 `12.5 ms` @ `c=1`), `/predict` (`c=1`) `2,999/3,000` `200 OK` (1 timeout, p50 `127.9 ms`), `/explain` (`c=1`) `300/300` `200 OK` (p50 `161.7 ms`).
-- *Percentile note:* Recorded latency percentiles include HTTP responses (including fast-failed `503` responses where applicable). Any cross-repetition averages are means of per-repetition summaries, **not** pooled latency percentiles.
-
-### 4. Sampled Container Resource Usage (`docker stats`, `2s` interval, `479` API-benchmark snapshots)
-- `datastack-api` (`2.52 GB` image): idle `0.27%` / `331.8 MiB` → benchmark mean `110.0%` (sampled max `171.4%` of 2 CPUs), mean `343.2 MiB` (sampled max `360.6 MiB` of 2 GiB)
-- `datastack-frontend` (`108 MB` image): idle `0.00%` / `17.8 MiB` → benchmark mean `2.0%` (sampled max `22.6%`), mean `18.2 MiB` (sampled max `23.8 MiB` of 256 MiB)
-- `datastack-kafka` (`627 MB`), `datastack-postgres` (`394 MB`), `datastack-prometheus` (`407 MB`), `datastack-grafana` (`646 MB`): healthy throughout; idle `0–4.6%` CPU. *(Sampled max ≠ true instantaneous peak.)*
+- **Quick Replay:** Selects a different bounded chronological window from the held-out test split on each new run (`500`–`5,000` rows, default `2,000`), recording the window range and random seed for reproducibility without inspecting fraud labels or expected model performance.
+- **Full Evaluation:** Replays all **`42,721` held-out test transactions** exactly once in original chronological order, producing reproducible metrics with the fixed validation-selected threshold (`0.225616`, `>=`) and deduplicating by `event_id` so double-counting cannot occur.
+- **Separation of Concerns:** The 3-tier advisory risk policy (`m8-v1.0`: **Low Risk** / **Needs Review** / **High Risk**) is tracked separately from binary fraud evaluation (`TP` / `FP` / `FN` / `TN`). Metrics with zero denominators display honestly as unavailable rather than misleading values.
 
 ---
 
-## Dashboard Overview & Portfolio Materials
+## Verified Evaluation Results
 
-All 9 Monospace Blueprint dashboard pages were verified live at `http://127.0.0.1:8080`: **Overview**, **Transactions**, **Fraud Investigation**, **AI Explainability**, **Model Performance**, **Model Registry**, **Drift Monitoring**, **Risk Policy**, and **System Health**. A genuine live screenshot is stored locally under gitignored `artifacts/m14/screenshots/system_health_live.png` pending publication rights review.
+Measured on the untouched chronological held-out test split (**`42,721` transactions**, **`52` actual fraud cases**) using the verified **Random Forest (`rf_06`, `v2`)** champion:
 
-- **60-Second Demo Script:** [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) *(no video recorded yet)*
-- **Portfolio, Resume & Interview Q&A:** [docs/PORTFOLIO.md](docs/PORTFOLIO.md)
-- **Draft Release Notes (`v1.0.0`):** [docs/RELEASE_NOTES_v1.0.0.md](docs/RELEASE_NOTES_v1.0.0.md)
+| Metric | Value | Practical Meaning |
+|---|---:|---|
+| **Total Historical Records** | `284,807` | Full audited dataset (`284,315` legitimate, `492` fraud) |
+| **Held-Out Test Transactions** | `42,721` | Unseen chronological evaluation window (`52` actual fraud) |
+| **Correctly Detected Fraud (TP)** | `39` | Fraudulent transactions flagged by the model |
+| **Missed Fraud (FN)** | `13` | Fraudulent transactions not caught at the fixed threshold |
+| **False Positives (FP)** | `8` | Legitimate transactions incorrectly flagged as fraud |
+| **Correct Legitimate (TN)** | `42,661` | Legitimate transactions cleared correctly |
+| **Accuracy** | **`99.95%`** | Overall share correct *(misleading alone because >99.8% are legitimate)* |
+| **Fraud Detection Rate (Recall)** | **`75.00%`** | `39 / 52` actual fraud cases caught |
+| **Precision** | **`82.98%`** | `39 / 47` fraud alerts that were genuinely fraudulent |
+| **F1 Score** | **`78.79%`** (`0.7879`) | Balanced precision–recall score on the rare fraud class |
+
+### Comparative Model Summary (Held-Out Test Split)
+
+| Model | Val AP | Test AP | Precision | Recall | F1 | Test CM (`TN / FP / FN / TP`) |
+|---|---:|---:|---:|---:|---:|---|
+| Majority all-zero baseline | — | `0.0012` | `0.00%` | `0.00%` | `0.0000` | `42669 / 0 / 52 / 0` |
+| Logistic Regression (baseline) | `0.8394` | `0.7069` | `94.29%` | `63.46%` | `0.7586` | `42667 / 2 / 19 / 33` |
+| **Random Forest (selected `v2`)** | **`0.8764`** | **`0.7803`** | **`82.98%`** | **`75.00%`** | **`0.7879`** | **`42661 / 8 / 13 / 39`** |
+| XGBoost (CPU) | `0.8676` | `0.7621` | `78.00%` | `75.00%` | `0.7647` | `42658 / 11 / 13 / 39` |
+| Isolation Forest (unsupervised) | `0.0396` | `0.0533` | `8.70%` | `50.00%` | `0.1481` | `42396 / 273 / 26 / 26` |
+
+*Risk Policy (`m8-v1.0`, validation-only):* `HIGH` precision **`81.03%`** (`≥ 80%` target), combined alert rate **`3.86 / 1,000`** (`≤ 5 / 1,000` target), combined recall **`91.07%`**.
 
 ---
 
-## Quick Start (Local PowerShell)
+## Explainable AI (SHAP)
+
+- **Plain-English Investigation Summary:** Inside **Fraud Investigation**, analysts see the top 5 input factors that pushed a transaction's score higher or lower without needing ML background.
+- **Expandable Advanced SHAP Details:** Full horizontal grayscale contribution bar chart (top 12 features), ranked 30-feature table, and verified additivity check (`residual ~1.2e-13 ≤ 1e-6`).
+- **Honest Interpretation:** `V1–V28` are anonymized PCA components—DataStack never invents business meanings (such as merchant, location, or device) and clearly states that SHAP explains model behavior rather than proving fraud.
+
+---
+
+## Industry Applications
+
+- **Payment Processors:** Prioritize high-risk authorizations for rapid review while keeping false positives within strict analyst queue budgets.
+- **Fintech & Digital Banking:** Pair event-level audit lineage with explainable risk-score breakdowns for internal risk and compliance reviews.
+- **Risk Operations Teams:** Track feature/score distribution shifts across historical windows and test threshold policies before changing escalation workflows.
+
+---
+
+## Demo
+
+A 60-second walkthrough script is prepared in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+
+> **Video Walkthrough:** *Coming soon — this section will be updated with the published YouTube demonstration link after recording against the local stack (no external link yet).*
+
+---
+
+## Local Setup (Docker & PowerShell)
 
 ### Prerequisites (Local-Only, Not Committed to Git)
-- **Authorized dataset:** Place the genuine ULB/Worldline CSV at `data/raw/creditcard.csv` (verified local reference SHA-256 `76274b69...`; see [DATA_LICENSES.md](DATA_LICENSES.md)).
-- **Verified local artifacts:** Ensure the M6–M9 artifacts exist under `artifacts/` (`m6/`, `m7/`, `m8/`, `m9/mlflow/mlflow.db`, `m9/registry_verifications.json`). The API container mounts `./artifacts` read-only and fails closed if any verified artifact is missing or tampered.
-- **Secrets & environment variables (`.env`):** Copy `.env.example` to `.env` and populate strong random values for:
-  - PostgreSQL admin (`POSTGRES_USER`, `POSTGRES_PASSWORD`) — used for migrations only.
-  - Least-privilege DB roles (`POSTGRES_RO_USER` / `POSTGRES_RO_PASSWORD`, `POSTGRES_INGEST_USER` / `POSTGRES_INGEST_PASSWORD`).
-  - API & metrics tokens (`DATASTACK_API_KEY`, `DATASTACK_METRICS_TOKEN`, each ≥ 32 random characters).
+- **Authorized dataset:** Place `creditcard.csv` at `data/raw/creditcard.csv` (reference SHA-256 `76274b69...`; see [DATA_LICENSES.md](DATA_LICENSES.md)).
+- **Verified local model artifacts:** Ensure `artifacts/m6`, `artifacts/m7`, `artifacts/m8`, and `artifacts/m9` (`mlflow.db` + `registry_verifications.json`) are present. The API mounts `./artifacts` read-only and fails closed if tampered or missing.
+- **Local secrets (`.env`):** Copy `.env.example` to `.env` and populate strong random values for:
+  - PostgreSQL admin (`POSTGRES_USER`, `POSTGRES_PASSWORD`) for migrations only.
+  - Least-privilege roles (`POSTGRES_RO_USER` / `POSTGRES_RO_PASSWORD`, `POSTGRES_INGEST_USER` / `POSTGRES_INGEST_PASSWORD`).
+  - Tokens (`DATASTACK_API_KEY`, `DATASTACK_METRICS_TOKEN` — ≥ 32 random chars each).
   - Grafana admin (`GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`).
-- **Prometheus bearer token file:** Create the gitignored read-only credential file `monitoring/prometheus/secrets/metrics_token` containing the exact `DATASTACK_METRICS_TOKEN` value (no trailing clutter).
+- **Prometheus scrape token file:** Create gitignored `monitoring/prometheus/secrets/metrics_token` matching `DATASTACK_METRICS_TOKEN`.
 
 ```powershell
-# 1. Create local env file and set strong random credentials (never commit .env)
+# 1. Copy environment template and populate strong local secrets
 Copy-Item .env.example .env
 
-# 2. Start Kafka & PostgreSQL, apply migrations (including 003 least-privilege roles), and init topic
+# 2. Start Kafka & PostgreSQL, apply SQL migrations, and initialize Kafka topic
 docker compose up -d kafka postgres
 .\.venv\Scripts\python.exe -m datastack.db migrate
 .\.venv\Scripts\python.exe -m datastack.kafka_config
 # Provision datastack_ro_user & datastack_ingest_user login roles outside Git matching .env
 
-# 3. Ensure monitoring/prometheus/secrets/metrics_token matches DATASTACK_METRICS_TOKEN, then start monitoring
+# 3. Start Prometheus & Grafana monitoring (requires metrics_token file)
 docker compose up -d prometheus grafana
 
-# 4. Run containerized API, hardened Nginx frontend, and exporter
+# 4. Build/start the containerized API, hardened Nginx frontend, and metrics exporter
 docker compose --profile app up -d api frontend exporter
 
-# 5. Open http://127.0.0.1:8080 (frontend), :9090 (Prometheus), :3000 (Grafana)
+# 5. Open local interfaces (loopback only)
+# Dashboard:  http://127.0.0.1:8080
+# Prometheus: http://127.0.0.1:9090
+# Grafana:    http://127.0.0.1:3000
 ```
 
 ---
 
-## Security, Testing & CI Status
+## Testing, Monitoring & Security
 
-- **Remote GitHub Actions CI (`.github/workflows/ci.yml`):** **All 4 jobs passed** on M13 commit `01eae46` (`backend-tests`, `frontend-checks`, `docker-and-compose`, `security-scans`).
-- **Final Local Test Counts:** Backend **`224 passed, 2 skipped, 4 warnings in 178.87s`** (`pytest`); Frontend **`13 passed`** (`vitest`); **`237` total passing tests**. **`pip check` clean.** *(Final GitHub Actions verification and `v1.0.0` publication pending.)*
-- **Container Image Scans (Trivy `0.58.1`, DB `2026-12-31`):** `datastack-frontend:local`: **`0C / 0H / 0M / 0L`** (`TRIVY_FE_EXIT=0`). `datastack-api:local`: **`0C / 0H` fixable, `0` secrets** (`TRIVY_API_EXIT=0`); `0C / 54H / 115M / 72L` complete (unfixed Debian 13 OS packages).
-- **Dependency & Secret Audits:** `npm audit`: **`0` vulnerabilities**. Gitleaks `v8.21.2`: **`no leaks found`** (history + working tree). `scripts/ci_pip_audit.py`: **exit `0`** under the approved **90-day `pillow==13.0.0` exception (`GHSA-rr9w-vmjp-9cg9` / `CVE-2026-137940`, active `2026-12-31` → `2027-03-31`)**, retaining unfiltered findings and failing closed on expiry, version change, upstream fix, or any new advisory.
-- **Documentation & Governance:** [SPEC.md](SPEC.md), [ROADMAP.md](ROADMAP.md), [SECURITY.md](SECURITY.md), [DATA_LICENSES.md](DATA_LICENSES.md), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [LEARNING_LOG.md](LEARNING_LOG.md).
+- **Local Verification Status:**
+  - **Backend (`pytest`):** **`225 passed, 2 skipped`** *(Windows directory symlink limitations)*
+  - **Frontend (`vitest`):** **`14 passed`** *(3 test files; TypeScript check & production build clean)*
+  - **Live Stack:** **`7/7` Docker containers healthy**, **`11/11` checked HTTP endpoints returning `200`**, **`3/3` Prometheus targets `up`**
+  - **Dependency Hygiene:** `pip check` clean · `npm audit`: `0` vulnerabilities
+- **Container & Supply-Chain Security:**
+  - Digest-pinned non-root multi-stage images (`python:3.11.18-slim` Debian `13.8`, `nginx:1.30.9-alpine` Alpine `3.24.4`).
+  - Trivy `0.58.1`: `datastack-frontend:local` **`0C / 0H / 0M / 0L`**; `datastack-api:local` **`0C / 0H` fixable, `0` secrets** (`54` unfixed Debian 13 OS HIGHs disclosed).
+  - Gitleaks `v8.21.2`: **`no leaks found`** across full history and working tree.
+  - `scripts/ci_pip_audit.py`: fail-closed dependency audit enforcing a time-limited 90-day exception for unfixed transitive `pillow==13.0.0` (`GHSA-rr9w-vmjp-9cg9` / `CVE-2026-137940`, expiring **`2027-03-31`**).
+  - Hardened Nginx reverse proxy strips client `X-API-Key` / `Authorization` / `Cookie`, validates `Host` / `Origin` / route / method / query allowlists, and injects `DATASTACK_API_KEY` server-side.
+- **GitHub Actions CI (`.github/workflows/ci.yml`):** 4 SHA-pinned jobs (`backend-tests`, `frontend-checks`, `docker-and-compose`, `security-scans`).
 
----
-
-## Limitations (Explicitly Disclosed)
-
-- **Historical replay, not live bank integration.** No real accounts, cards, currencies, or payment blocking.
-- **Anonymized PCA features (`V1`–`V28`)** prevent domain-semantic or causal interpretation.
-- **Uncalibrated scores** from `class_weight="balanced_subsample"` models are ranking signals, not true fraud probabilities.
-- **At-least-once Kafka delivery** with idempotent PostgreSQL persistence — **not** end-to-end exactly-once delivery.
-- **Local single-node infrastructure** (`RF=1`, single Uvicorn worker, static `X-API-Key`, no TLS inside containers, no HA).
-- **Not production-security-cleared:** `54` unfixed Debian 13 OS HIGHs in `datastack-api:local`; all 4 local infrastructure images (`kafka:3.9.0`, `postgres:16.6-alpine`, `prometheus:v2.55.1`, `grafana:11.3.1`) carry documented CVEs awaiting upgrade approval; `pillow==13.0.0` exception expires **`2027-03-31`**.
-- **Trivy AWS EC2 Rego policy parsing limitation** observed during remote config scanning (does not affect application runtime).
-- **Minor UI CSP notice:** 9 harmless browser console notices for Vite-inlined `data:font/woff2` fonts under strict `font-src 'self'`.
+*Local single-node benchmark highlights (not production SLAs):* `batch_1000` Random Forest **`7,590.6–7,805.1 rec/s`**, Kafka+PG single-event sync E2E **`54.3–55.4 events/s`**, direct `/health` **`169.6–406.1 rps`**, HTTP load run **`146,400` requests** (`128,451` HTTP `200`, `17,948` HTTP `503` backpressure, `1` timeout). Full methodology and details are documented in [docs/PORTFOLIO.md](docs/PORTFOLIO.md).
 
 ---
 
-## License & Author
+## Documentation
 
-- **Author:** **Kartik Ingle** (`https://github.com/thekartikingle/DataStack`)
-- **Original Source Code License:** **Apache License, Version 2.0** ([LICENSE](LICENSE)) — applies **solely to original DataStack source code, configuration, and documentation**, **not** to the third-party ULB/Worldline dataset or third-party packages.
-- **Dataset Attribution:** Results reported in this repository derive from the ULB / Worldline Credit Card Fraud Detection dataset ([Kaggle source](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)), made available by the Machine Learning Group, Université Libre de Bruxelles (ULB) and Worldline under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (database) and [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/) (contents).
-- **Third-Party & Dataset Notices:** [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) · [DATA_LICENSES.md](DATA_LICENSES.md)
+| Document | Contents |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 8 Mermaid diagrams covering ingestion, schema, ML lifecycle, serving, security, observability, and CI |
+| [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | 60-second dashboard walkthrough script |
+| [docs/PORTFOLIO.md](docs/PORTFOLIO.md) | Resume bullet points, interview explanation, technical Q&A, and benchmark summary |
+| [docs/RELEASE_NOTES_v1.0.0.md](docs/RELEASE_NOTES_v1.0.0.md) | Draft `v1.0.0` release notes |
+| [SPEC.md](SPEC.md) · [ROADMAP.md](ROADMAP.md) | Engineering specification and 14-milestone delivery record |
+| [SECURITY.md](SECURITY.md) | Threat boundaries, proxy hardening, and `pillow` exception details |
+| [DATA_LICENSES.md](DATA_LICENSES.md) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Dataset license review, conditional obligations, and pinned dependency licenses |
+| [LEARNING_LOG.md](LEARNING_LOG.md) | Engineering decisions, lessons learned, and verification history |
+
+---
+
+## Limitations & Production Requirements
+
+- **Historical replay only:** No live banking integration, payment networks, customer IDs, merchant names, or real payment blocking.
+- **Anonymized PCA features (`V1–V28`):** Prevent domain-semantic or causal interpretation.
+- **Uncalibrated scores:** Balanced class weights shift training priors; scores rank risk rather than representing true fraud probabilities.
+- **Pipeline semantics:** Kafka-to-PostgreSQL ingestion provides **at-least-once delivery with idempotent storage** (not exactly-once). Interactive `Fraud Detection` replay runs in memory against the held-out test split to keep canonical persisted tables untouched.
+- **Local single-node infrastructure:** Production deployment would require TLS termination, multi-broker HA Kafka/PostgreSQL, multi-worker serving, RBAC/IAM, secret managers, Alertmanager routing, model calibration, delayed-label feedback loops, and micro-batched persistence.
+- **Not production-security-cleared:** `datastack-api:local` carries `54` unfixed Debian 13 OS HIGH findings; local infrastructure images (`kafka:3.9.0`, `postgres:16.6-alpine`, `prometheus:v2.55.1`, `grafana:11.3.1`) carry documented CVEs awaiting upgrade approval; `pillow==13.0.0` exception expires **`2027-03-31`**.
+
+---
+
+## Dataset Attribution, Licensing & Author
+
+- **Author:** **Designed & Developed by Kartik Ingle** — [GitHub Repository](https://github.com/thekartikingle/DataStack)
+- **Original Source Code License:** **Apache License, Version 2.0** ([LICENSE](LICENSE)) — applies **solely to original DataStack source code, configuration, and documentation**, **not** to the third-party dataset or third-party software dependencies.
+- **Third-Party Dataset Attribution:** ULB / Worldline Credit Card Fraud Detection ([Kaggle source](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)), created by the Machine Learning Group, Université Libre de Bruxelles (ULB) in research collaboration with Worldline, made available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (database) and [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/) (contents). Raw datasets, derived data, model artifacts, and raw benchmark reports are excluded from this repository; see [DATA_LICENSES.md](DATA_LICENSES.md) for conditional derivative-database obligations.

@@ -8,7 +8,6 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
-  NoticeBanner,
 } from "../components/StateViews";
 import {
   formatAmountUnspecified,
@@ -43,9 +42,9 @@ export function TransactionsPage({
   return (
     <div className="space-y-5">
       <PageHeader
-        badge="WORKSPACE // POSTGRESQL LINEAGE"
+        badge="Operations"
         title="Transaction Explorer"
-        description="Browse genuine persisted historical records with deterministic server-side pagination and copyable event identities."
+        description="Browse persisted historical transactions with elapsed source seconds, unspecified currency amounts, and 28 anonymized PCA components. Ground-truth labels are never displayed here."
         actions={
           <div className="flex items-center gap-2">
             <label htmlFor="page-size-select" className="bp-meta-label">
@@ -69,13 +68,6 @@ export function TransactionsPage({
           </div>
         }
       />
-
-      <NoticeBanner label="Dataset Semantics">
-        <code>Time</code> is elapsed source seconds (not a calendar date). <code>Amount</code>{" "}
-        currency is unspecified. <code>V1–V28</code> are anonymized PCA-derived features. Ground-truth{" "}
-        <code>Class</code> labels are never exposed in this view. Persisted predictions:{" "}
-        <strong>{listQuery.data?.persisted_predictions_available ? "Available" : "Not stored (compute on demand)"}</strong>.
-      </NoticeBanner>
 
       {listQuery.isLoading ? (
         <LoadingState label="Loading persisted transactions..." />
@@ -203,7 +195,7 @@ export function TransactionsPage({
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E7EB] bg-[#FAFAFA] px-4 py-3">
               <p className="text-[11px] text-[#6B7280]">
-                Ordered deterministically by dataset SHA-256, source row ID, and event ID.
+                Ordered by dataset identity, source row number, and event ID.
               </p>
               <div className="flex items-center gap-2">
                 <button
@@ -233,7 +225,7 @@ export function TransactionsPage({
             <section aria-label="Transaction Details" className="bp-card p-5">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E7EB] pb-3">
                 <div className="space-y-1">
-                  <p className="bp-meta-label">Transaction Detail // Verified Lookup</p>
+                  <p className="bp-meta-label">Transaction Detail</p>
                   <h2 className="text-[15px] font-bold text-[#111827]">
                     {detailQuery.data ? `Source Row #${detailQuery.data.source_row_id}` : "Loading..."}
                   </h2>

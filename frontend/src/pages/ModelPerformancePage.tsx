@@ -11,7 +11,7 @@ import {
 } from "recharts";
 import { useModelMetricsQuery } from "../api/queries";
 import { PageHeader } from "../components/PageHeader";
-import { ErrorState, LoadingState, NoticeBanner } from "../components/StateViews";
+import { ErrorState, LoadingState } from "../components/StateViews";
 import {
   formatInteger,
   formatModelFamily,
@@ -27,7 +27,7 @@ const MODEL_ORDER = [
   "isolation_forest",
 ] as const;
 
-export function ModelPerformancePage() {
+export function ModelPerformancePage({ embedded = false }: { embedded?: boolean } = {}) {
   const query = useModelMetricsQuery();
   const [thresholdView, setThresholdView] = useState<"selected" | "reference">("selected");
 
@@ -68,50 +68,73 @@ export function ModelPerformancePage() {
     };
   });
 
+  const thresholdToggle = (
+    <div role="group" aria-label="Threshold view" className="inline-flex overflow-hidden rounded-[8px] border border-[#E5E7EB] bg-white">
+      <button
+        type="button"
+        aria-pressed={thresholdView === "selected"}
+        onClick={() => setThresholdView("selected")}
+        className={`px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-colors duration-150 ${
+          thresholdView === "selected"
+            ? "bg-[#111827] text-white"
+            : "text-[#6B7280] hover:text-[#111827]"
+        }`}
+      >
+        Validation-Selected
+      </button>
+      <button
+        type="button"
+        aria-pressed={thresholdView === "reference"}
+        onClick={() => setThresholdView("reference")}
+        className={`border-l border-[#E5E7EB] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-colors duration-150 ${
+          thresholdView === "reference"
+            ? "bg-[#111827] text-white"
+            : "text-[#6B7280] hover:text-[#111827]"
+        }`}
+      >
+        Reference Threshold
+      </button>
+    </div>
+  );
+
   return (
     <div className="space-y-5">
-      <PageHeader
-        badge="MODEL INTELLIGENCE // HISTORICAL OFFLINE EVALUATION"
-        title="Model Performance"
-        description="Verified M6/M7 chronological 70/15/15 evaluation across four model families (not live production accuracy)."
-        actions={
-          <div role="group" aria-label="Threshold view" className="inline-flex overflow-hidden rounded-[8px] border border-[#E5E7EB] bg-white">
-            <button
-              type="button"
-              aria-pressed={thresholdView === "selected"}
-              onClick={() => setThresholdView("selected")}
-              className={`px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-colors duration-150 ${
-                thresholdView === "selected"
-                  ? "bg-[#111827] text-white"
-                  : "text-[#6B7280] hover:text-[#111827]"
-              }`}
-            >
-              Validation-Selected
-            </button>
-            <button
-              type="button"
-              aria-pressed={thresholdView === "reference"}
-              onClick={() => setThresholdView("reference")}
-              className={`border-l border-[#E5E7EB] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-colors duration-150 ${
-                thresholdView === "reference"
-                  ? "bg-[#111827] text-white"
-                  : "text-[#6B7280] hover:text-[#111827]"
-              }`}
-            >
-              Reference Threshold
-            </button>
-          </div>
-        }
-      />
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-2xl text-[12px] text-[#6B7280]">
+            Chronological offline comparison across four fraud detection models. Selected model:{" "}
+            <strong className="text-[#111827]">
+              {formatModelFamily(data.recommended_model_family)}
+            </strong>{" "}
+            (chosen by validation Average Precision).
+          </p>
+          {thresholdToggle}
+        </div>
+      ) : (
+        <PageHeader
+          badge="Intelligence"
+          title="Model Performance"
+          description="Chronological offline comparison across four fraud detection models. Selected model: Random Forest (chosen by validation Average Precision to prioritize fraud ranking under severe class imbalance)."
+          actions={thresholdToggle}
+        />
+      )}
 
-      <NoticeBanner label="Evaluation Boundaries">
-        Recommended model:{" "}
-        <strong>{formatModelFamily(data.recommended_model_family)}</strong> (basis:{" "}
-        <code>{data.recommended_model_basis ?? "validation_average_precision"}</code>). Isolation
-        Forest produces <strong>unsupervised anomaly scores</strong>, not supervised fraud
-        probabilities. ROC and precision-recall curve plots are omitted because the FastAPI summary
-        endpoint does not expose raw curve coordinate arrays.
-      </NoticeBanner>
+      {/* Practical Metric Guide */}
+      <section className="grid grid-cols-1 gap-3 text-[11px] text-[#6B7280] md:grid-cols-3">
+        <div className="bp-card p-3.5">
+          <strong className="text-[#111827]">Average Precision (AP)</strong> — Summarizes how
+          reliably a model ranks real fraud ahead of legitimate transactions on imbalanced data.
+        </div>
+        <div className="bp-card p-3.5">
+          <strong className="text-[#111827]">Precision</strong> — Share of flagged alerts that are
+          actual fraud; higher precision reduces wasted analyst review time.
+        </div>
+        <div className="bp-card p-3.5">
+          <strong className="text-[#111827]">Recall</strong> — Share of real fraud cases caught;
+          higher recall reduces missed fraud. Isolation Forest outputs anomaly scores, not fraud
+          probabilities.
+        </div>
+      </section>
 
       {/* Grayscale Validation vs Test Average Precision Chart */}
       <section className="bp-card p-5">
@@ -219,7 +242,7 @@ export function ModelPerformancePage() {
                     <td className="px-3 py-2.5 text-[#6B7280]">
                       {typeof entry.train_duration_seconds === "number"
                         ? `${entry.train_duration_seconds.toFixed(2)}s`
-                        : "Reused (M6)"}
+                        : "Baseline"}
                     </td>
                   </tr>
                 );
@@ -242,7 +265,7 @@ export function ModelPerformancePage() {
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h3 className="text-[13px] font-bold text-[#111827]">{formatModelFamily(fam)}</h3>
                 <span className="bp-meta-label">
-                  {entry.selected_config_id ?? "M6 Baseline"}
+                  {entry.selected_config_id ?? "Baseline"}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2 text-center text-[11px]">

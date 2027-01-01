@@ -7,11 +7,10 @@ import {
   ErrorState,
   LoadingState,
   MetricCard,
-  NoticeBanner,
 } from "../components/StateViews";
 import { formatInteger, formatNumber, formatPercent } from "../utils/format";
 
-export function RiskPolicyPage() {
+export function RiskPolicyPage({ embedded = false }: { embedded?: boolean } = {}) {
   const query = useRiskPolicyQuery();
 
   if (query.isLoading) {
@@ -45,23 +44,29 @@ export function RiskPolicyPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        badge="MONITORING & GOVERNANCE // SERVING SNAPSHOT POLICY"
-        title="Risk Policy"
-        description="Read-only three-tier advisory decision thresholds loaded alongside the active champion snapshot."
-        actions={
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-2xl text-[12px] text-[#6B7280]">
+            Read-only three-tier decision thresholds balancing precision against analyst review volume.
+          </p>
           <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111827] bg-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#111827]">
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
             Read-Only Thresholds
           </span>
-        }
-      />
-
-      <NoticeBanner label="Consistency Guarantee">
-        This view serves the exact immutable risk policy loaded inside the backend serving snapshot
-        used by <code>POST /api/v1/predict</code>. Policy thresholds cannot be edited from the
-        dashboard.
-      </NoticeBanner>
+        </div>
+      ) : (
+        <PageHeader
+          badge="Intelligence"
+          title="Risk Policy"
+          description="Read-only decision thresholds that route each transaction score into Low, Medium Review, or High Risk while balancing precision against analyst alert volume."
+          actions={
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111827] bg-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#111827]">
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              Read-Only Thresholds
+            </span>
+          }
+        />
+      )}
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
@@ -81,8 +86,8 @@ export function RiskPolicyPage() {
         />
         <MetricCard
           label="Constraints Satisfied"
-          value={p.constraint_status?.constraints_satisfied ? "MET (VALIDATION)" : "CHECK"}
-          subtext="Advisory validation policy"
+          value={p.constraint_status?.constraints_satisfied ? "Met" : "Check"}
+          subtext="Validated against review targets"
         />
       </section>
 

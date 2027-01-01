@@ -60,9 +60,18 @@ describe("DataStack secure local Vite proxy", () => {
     expect(evaluateProxyRoute("/api/v1/models/metrics", "GET").allowed).toBe(true);
     expect(evaluateProxyRoute("/api/v1/drift", "GET").allowed).toBe(true);
     expect(evaluateProxyRoute("/api/v1/risk/policy", "GET").allowed).toBe(true);
+    expect(evaluateProxyRoute("/api/v1/operations/summary", "GET").allowed).toBe(true);
+    expect(evaluateProxyRoute("/api/v1/system/status", "GET").allowed).toBe(true);
+    expect(evaluateProxyRoute("/api/v1/replay/status", "GET").allowed).toBe(true);
+    expect(evaluateProxyRoute("/api/v1/replay/start", "POST").allowed).toBe(true);
+    expect(evaluateProxyRoute("/api/v1/replay/pause", "POST").allowed).toBe(true);
+    expect(evaluateProxyRoute("/api/v1/replay/resume", "POST").allowed).toBe(true);
+    expect(evaluateProxyRoute("/api/v1/replay/stop", "POST").allowed).toBe(true);
 
     // Disallowed methods
     expect(evaluateProxyRoute("/api/v1/predict", "GET").status).toBe(405);
+    expect(evaluateProxyRoute("/api/v1/replay/start", "GET").status).toBe(405);
+    expect(evaluateProxyRoute("/api/v1/replay/status", "POST").status).toBe(405);
     expect(evaluateProxyRoute("/api/v1/transactions", "DELETE").status).toBe(405);
     expect(evaluateProxyRoute(`/api/v1/transactions/${"a".repeat(64)}`, "POST").status).toBe(405);
 

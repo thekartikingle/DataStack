@@ -4,9 +4,13 @@ import type {
   ExplainResponse,
   HealthResponse,
   ModelMetricsResponse,
+  OperationsSummaryResponse,
   PredictionResponse,
   ReadyResponse,
+  ReplayStartRequest,
+  ReplayStatusResponse,
   RiskPolicyResponse,
+  SystemStatusResponse,
   TransactionFeaturesPayload,
   TransactionListResponse,
   TransactionRecord,
@@ -150,4 +154,35 @@ export function fetchDriftReport(signal?: AbortSignal): Promise<DriftReportRespo
 
 export function fetchRiskPolicy(signal?: AbortSignal): Promise<RiskPolicyResponse> {
   return requestJson<RiskPolicyResponse>("/api/v1/risk/policy", { signal });
+}
+
+export function fetchOperationsSummary(signal?: AbortSignal): Promise<OperationsSummaryResponse> {
+  return requestJson<OperationsSummaryResponse>("/api/v1/operations/summary", { signal });
+}
+
+export function fetchSystemStatus(signal?: AbortSignal): Promise<SystemStatusResponse> {
+  return requestJson<SystemStatusResponse>("/api/v1/system/status", { signal });
+}
+
+export function fetchReplayStatus(signal?: AbortSignal): Promise<ReplayStatusResponse> {
+  return requestJson<ReplayStatusResponse>("/api/v1/replay/status", { signal });
+}
+
+export function startReplay(payload: ReplayStartRequest): Promise<ReplayStatusResponse> {
+  return requestJson<ReplayStatusResponse>("/api/v1/replay/start", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export function pauseReplay(): Promise<ReplayStatusResponse> {
+  return requestJson<ReplayStatusResponse>("/api/v1/replay/pause", { method: "POST" });
+}
+
+export function resumeReplay(): Promise<ReplayStatusResponse> {
+  return requestJson<ReplayStatusResponse>("/api/v1/replay/resume", { method: "POST" });
+}
+
+export function stopReplay(): Promise<ReplayStatusResponse> {
+  return requestJson<ReplayStatusResponse>("/api/v1/replay/stop", { method: "POST" });
 }

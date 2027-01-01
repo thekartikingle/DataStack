@@ -39,6 +39,13 @@ const EXACT_ROUTES: ReadonlyArray<{ path: string; method: string; protected: boo
   { path: "/api/v1/models/metrics", method: "GET", protected: true },
   { path: "/api/v1/drift", method: "GET", protected: true },
   { path: "/api/v1/risk/policy", method: "GET", protected: true },
+  { path: "/api/v1/operations/summary", method: "GET", protected: true },
+  { path: "/api/v1/system/status", method: "GET", protected: true },
+  { path: "/api/v1/replay/status", method: "GET", protected: true },
+  { path: "/api/v1/replay/start", method: "POST", protected: true },
+  { path: "/api/v1/replay/pause", method: "POST", protected: true },
+  { path: "/api/v1/replay/resume", method: "POST", protected: true },
+  { path: "/api/v1/replay/stop", method: "POST", protected: true },
 ];
 
 export function isValidServerApiKey(key: unknown): key is string {

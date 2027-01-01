@@ -6,6 +6,7 @@ from fastapi import Depends, Request
 
 from datastack.api.config import ApiConfig
 from datastack.api.inference import MonitoringService, ServingService
+from datastack.api.replay_manager import ReplayManager
 from datastack.api.repositories import ReadOnlyTransactionRepository
 from datastack.api.security import verify_api_key_header, verify_metrics_access
 from datastack.metrics import DataStackMetrics
@@ -39,6 +40,10 @@ def get_monitoring_service(request: Request) -> MonitoringService:
 
 def get_transaction_repository(request: Request) -> ReadOnlyTransactionRepository:
     return request.app.state.tx_repository
+
+
+def get_replay_manager(request: Request) -> ReplayManager:
+    return request.app.state.replay_manager
 
 
 def get_metrics(request: Request) -> DataStackMetrics:

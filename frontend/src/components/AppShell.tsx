@@ -1,15 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  Activity,
-  BarChart3,
-  Brain,
   Database,
   ExternalLink,
-  GitBranch,
   HeartPulse,
+  Info,
   LayoutGrid,
   Menu,
-  Scale,
+  PlayCircle,
   Search,
   ShieldAlert,
   X,
@@ -19,14 +16,11 @@ import { DataStackLogoMark } from "./BlueprintPatterns";
 
 const ROUTE_ICONS: Record<RouteId, typeof LayoutGrid> = {
   overview: LayoutGrid,
+  "fraud-detection": PlayCircle,
   transactions: Database,
   investigation: ShieldAlert,
-  "model-performance": BarChart3,
-  explainability: Brain,
-  "model-registry": GitBranch,
-  drift: Activity,
-  "risk-policy": Scale,
   "system-health": HeartPulse,
+  about: Info,
 };
 
 export function AppShell({

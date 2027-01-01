@@ -10,6 +10,8 @@ from typing import Mapping
 from urllib.parse import urlsplit
 
 from datastack.db import DEFAULT_ENV_PATH, DatabaseConfig, load_dotenv_file
+from datastack.kafka_config import DEFAULT_BOOTSTRAP_SERVERS, DEFAULT_TOPIC
+from datastack.manifest import DEFAULT_DATASET_PATH
 from datastack.ml_baseline import DEFAULT_PROJECT_ROOT
 from datastack.ml_compare import DEFAULT_M7_ARTIFACTS_DIR, M6_EXPECTED_MODEL_SHA256
 from datastack.ml_risk import DEFAULT_M8_ARTIFACTS_DIR
@@ -142,6 +144,10 @@ class ApiConfig:
     tracking_uri: str | None = None
     expected_m6_model_sha256: str | None = M6_EXPECTED_MODEL_SHA256
     db_config: DatabaseConfig | None = None
+    ingest_db_config: DatabaseConfig | None = None
+    dataset_path: Path = DEFAULT_DATASET_PATH
+    kafka_bootstrap_servers: str = DEFAULT_BOOTSTRAP_SERVERS
+    kafka_topic: str = DEFAULT_TOPIC
     metrics_token: str | None = None
 
     def __post_init__(self) -> None:
@@ -260,6 +266,29 @@ class ApiConfig:
         except Exception:
             db_cfg = None
 
+        ingest_db_cfg: DatabaseConfig | None = None
+        ingest_user = (source.get("POSTGRES_INGEST_USER") or "").strip()
+        ingest_password = (source.get("POSTGRES_INGEST_PASSWORD") or "").strip()
+        if db_cfg is not None and ingest_user and ingest_password and not ingest_password.startswith("replace_with_"):
+            try:
+                ingest_db_cfg = DatabaseConfig(
+                    host=db_cfg.host,
+                    port=db_cfg.port,
+                    dbname=db_cfg.dbname,
+                    user=ingest_user,
+                    password=ingest_password,
+                    connect_timeout_seconds=db_cfg.connect_timeout_seconds,
+                    statement_timeout_ms=db_cfg.statement_timeout_ms,
+                    schema=db_cfg.schema,
+                )
+            except Exception:
+                ingest_db_cfg = None
+
+        raw_ds = (source.get("DATASTACK_DATASET_PATH") or "").strip()
+        dataset_path = Path(raw_ds) if raw_ds else DEFAULT_DATASET_PATH
+        kafka_bootstrap = (source.get("KAFKA_BOOTSTRAP_SERVERS") or DEFAULT_BOOTSTRAP_SERVERS).strip()
+        kafka_topic = (source.get("KAFKA_TOPIC") or DEFAULT_TOPIC).strip()
+
         return cls(
             api_key=api_key,
             host=host,
@@ -274,5 +303,9 @@ class ApiConfig:
             project_root=project_root if project_root is not None else DEFAULT_PROJECT_ROOT,
             tracking_uri=source.get("DATASTACK_MLFLOW_TRACKING_URI") or None,
             db_config=db_cfg,
+            ingest_db_config=ingest_db_cfg,
+            dataset_path=dataset_path,
+            kafka_bootstrap_servers=kafka_bootstrap,
+            kafka_topic=kafka_topic,
             metrics_token=metrics_token,
         )

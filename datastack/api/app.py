@@ -20,8 +20,9 @@ from datastack.api.inference import (
     ServingUnavailableError,
     load_verified_champion_snapshot,
 )
+from datastack.api.replay_manager import ReplayManager
 from datastack.api.repositories import DatabaseUnavailableError, ReadOnlyTransactionRepository
-from datastack.api.routes import health, models, monitoring, predictions, transactions
+from datastack.api.routes import health, models, monitoring, predictions, replay, transactions
 from datastack.api.security import MaxBodySizeMiddleware
 from datastack.explainability import ExplainabilityError
 from datastack.logging_utils import get_structured_logger, log_operational_event
@@ -37,6 +38,7 @@ def create_app(
     serving_service: ServingService | None = None,
     monitoring_service: MonitoringService | None = None,
     tx_repository: ReadOnlyTransactionRepository | None = None,
+    replay_manager: ReplayManager | None = None,
     metrics: DataStackMetrics | None = None,
     load_champion_on_startup: bool = True,
     load_monitoring_on_startup: bool = True,
@@ -66,6 +68,11 @@ def create_app(
             max_size=resolved_config.pool_max_size,
             pool_timeout_seconds=resolved_config.pool_timeout_seconds,
         )
+    )
+    resolved_replay = (
+        replay_manager
+        if replay_manager is not None
+        else ReplayManager(resolved_config, resolved_serving, resolved_monitoring)
     )
 
     @asynccontextmanager
@@ -139,6 +146,7 @@ def create_app(
         try:
             yield
         finally:
+            resolved_replay.shutdown()
             resolved_repo.close()
             log_operational_event(
                 logger,
@@ -166,6 +174,7 @@ def create_app(
     app.state.serving_service = resolved_serving
     app.state.monitoring_service = resolved_monitoring
     app.state.tx_repository = resolved_repo
+    app.state.replay_manager = resolved_replay
     app.state.metrics = resolved_metrics
 
     @app.middleware("http")
@@ -214,6 +223,7 @@ def create_app(
         code_map = {
             401: "UNAUTHORIZED",
             404: "NOT_FOUND",
+            409: "CONFLICT",
             413: "PAYLOAD_TOO_LARGE",
             422: "VALIDATION_ERROR",
             503: "SERVICE_UNAVAILABLE",
@@ -287,4 +297,5 @@ def create_app(
     app.include_router(transactions.router)
     app.include_router(models.router)
     app.include_router(monitoring.router)
+    app.include_router(replay.router)
     return app

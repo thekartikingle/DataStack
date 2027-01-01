@@ -2,7 +2,7 @@
 
 This document describes the **actual implemented architecture** of DataStack (Milestones 1–14) on local Docker Compose and Python 3.11. It explicitly distinguishes **historical dataset replay** from live banking traffic, **offline ML training** from **on-request inference**, and **streaming Kafka-to-PostgreSQL persistence** from **synchronous scoring via FastAPI**.
 
-> **Important Scope Boundary:** DataStack does **not** perform automatic streaming inference inside the Kafka consumer. Scoring and TreeSHAP explanations execute strictly **on request** via `POST /api/v1/predict` and `POST /api/v1/explain`.
+> **Important Scope Boundary:** DataStack maintains two distinct historical replay paths: (1) the **Kafka/PostgreSQL ingestion pipeline** (`datastack.replay` → Kafka → `datastack.kafka_persistence` → PostgreSQL, without automatic consumer-side inference), and (2) the **in-memory interactive evaluation replay** inside FastAPI (`Fraud Detection` Quick Replay / Full Evaluation), which scores bounded batches from the SHA-256-verified held-out test split directly in memory without modifying canonical persisted tables. TreeSHAP explanations execute strictly **on request** via `POST /api/v1/explain`.
 
 ---
 
@@ -200,6 +200,20 @@ flowchart LR
     API -->|"Read-only mount"| ART["./artifacts:ro<br/>(no raw CSVs, no .env)"]
 ```
 
+> **Note:** In the Docker Compose `--profile app` configuration, `api` also mounts `./data/raw/creditcard.csv` read-only solely to power the SHA-256-verified in-memory `Quick Replay` / `Full Evaluation` endpoints (canonical PostgreSQL read pool remains `datastack_ro_user`, read-only).
+
+---
+
+## 9. Interactive In-Memory Evaluation Replay vs. Kafka/PostgreSQL Ingestion
+
+| Aspect | Kafka / PostgreSQL Ingestion Pipeline (CLI) | Interactive Evaluation Replay (`Fraud Detection` UI) |
+|---|---|---|
+| **Purpose** | Durable streaming ingestion, deterministic identity, and lineage storage | Interactive model evaluation on the held-out test split (`242087–284807`) |
+| **Execution Path** | `datastack.replay` → Kafka (`datastack.transactions.v1`) → `datastack.kafka_persistence` → PostgreSQL | `ReplayManager` inside FastAPI → `ServingService.predict_batch` (in memory) |
+| **Database Writes** | Persists canonical `transactions` and `kafka_ingestion_lineage` (commit DB before Kafka offset) | **None** — keeps canonical persisted PostgreSQL tables completely untouched |
+| **Label Handling** | `Class` excluded; imported separately offline to `transaction_labels` | `Class` excluded from model inputs; compared afterward against fixed threshold (`0.225616`) |
+| **Modes** | Configurable paced/unpaced stream | **Quick Replay** (label-blind rotating window) & **Full Evaluation** (`42,721` rows once) |
+
 ---
 
 ## 7. Prometheus & Grafana Observability
@@ -220,7 +234,7 @@ flowchart LR
 ```mermaid
 flowchart TD
     TRIG["Push / PR to main<br/>permissions: contents: read"] --> J1["backend-tests<br/>Python 3.11 · pip check<br/>pytest -m 'not integration'"]
-    TRIG --> J2["frontend-checks<br/>Node 24 · npm ci · typecheck<br/>Vitest (13) · build · npm audit"]
+    TRIG --> J2["frontend-checks<br/>Node 24 · npm ci · typecheck<br/>Vitest (14) · build · npm audit"]
     TRIG --> J3["docker-and-compose<br/>Compose --profile app config<br/>Build api & frontend images<br/>Trivy 0.58.1 (--exit-code 1, vuln+secret)"]
     TRIG --> J4["security-scans<br/>Gitleaks v8.21.2 (full history, --redact)<br/>scripts/ci_pip_audit.py (pip-audit 2.8.0)<br/>90-day pillow 13.0.0 exception -> 2027-03-31"]
 ```

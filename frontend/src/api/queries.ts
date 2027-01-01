@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ApiError,
   explainTransaction,
@@ -6,13 +6,20 @@ import {
   fetchDriftReport,
   fetchHealth,
   fetchModelMetrics,
+  fetchOperationsSummary,
   fetchReady,
+  fetchReplayStatus,
   fetchRiskPolicy,
+  fetchSystemStatus,
   fetchTransaction,
   fetchTransactions,
+  pauseReplay,
   predictTransaction,
+  resumeReplay,
+  startReplay,
+  stopReplay,
 } from "./client";
-import type { TransactionFeaturesPayload } from "./types";
+import type { ReplayStartRequest, TransactionFeaturesPayload } from "./types";
 
 function shouldRetrySafeRead(failureCount: number, error: unknown): boolean {
   if (failureCount >= 2) return false;
@@ -110,4 +117,79 @@ export function useExplainMutation() {
     mutationFn: (payload: TransactionFeaturesPayload) => explainTransaction(payload),
     retry: false,
   });
+}
+
+export function useOperationsSummaryQuery(options?: { refetchInterval?: number | false }) {
+  return useQuery({
+    queryKey: ["operationsSummary"],
+    queryFn: ({ signal }) => fetchOperationsSummary(signal),
+    retry: shouldRetrySafeRead,
+    refetchInterval: options?.refetchInterval ?? 5000,
+    refetchIntervalInBackground: false,
+  });
+}
+
+export function useSystemStatusQuery(options?: { refetchInterval?: number | false }) {
+  return useQuery({
+    queryKey: ["systemStatus"],
+    queryFn: ({ signal }) => fetchSystemStatus(signal),
+    retry: shouldRetrySafeRead,
+    refetchInterval: options?.refetchInterval ?? 15_000,
+    refetchIntervalInBackground: false,
+  });
+}
+
+export function useReplayStatusQuery() {
+  return useQuery({
+    queryKey: ["replayStatus"],
+    queryFn: ({ signal }) => fetchReplayStatus(signal),
+    retry: shouldRetrySafeRead,
+    refetchInterval: (query) => {
+      const state = query.state.data?.state;
+      return state === "starting" || state === "running" || state === "stopping" ? 1000 : false;
+    },
+    refetchIntervalInBackground: false,
+  });
+}
+
+export function useReplayControls() {
+  const qc = useQueryClient();
+  const invalidate = () => {
+    void qc.invalidateQueries({ queryKey: ["operationsSummary"] });
+    void qc.invalidateQueries({ queryKey: ["transactions"] });
+  };
+  return {
+    start: useMutation({
+      mutationFn: (payload: ReplayStartRequest) => startReplay(payload),
+      onSuccess: (data) => {
+        qc.setQueryData(["replayStatus"], data);
+        invalidate();
+      },
+      retry: false,
+    }),
+    pause: useMutation({
+      mutationFn: () => pauseReplay(),
+      onSuccess: (data) => {
+        qc.setQueryData(["replayStatus"], data);
+        invalidate();
+      },
+      retry: false,
+    }),
+    resume: useMutation({
+      mutationFn: () => resumeReplay(),
+      onSuccess: (data) => {
+        qc.setQueryData(["replayStatus"], data);
+        invalidate();
+      },
+      retry: false,
+    }),
+    stop: useMutation({
+      mutationFn: () => stopReplay(),
+      onSuccess: (data) => {
+        qc.setQueryData(["replayStatus"], data);
+        invalidate();
+      },
+      retry: false,
+    }),
+  };
 }

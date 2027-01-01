@@ -21,4 +21,11 @@ This roadmap tracks the 14-milestone delivery plan from [SPEC.md](SPEC.md). **Al
 
 ---
 
+### Post-M14 Functional Dashboard Refinement (Pending Final Review)
+- Streamlined sidebar navigation to **6 operational/platform sections** (`Overview`, `Fraud Detection`, `Transactions`, `Fraud Investigation`, `System Health`, `About DataStack`), consolidating `Model Performance`, `Risk Policy`, `Model Registry`, and historical `Model Reliability → Advanced Drift Diagnostics` into expandable sections inside `About DataStack`.
+- Added in-memory **Quick Replay** (label-blind rotating chronological test window) and **Full Evaluation** (`42,721` held-out test rows once, exact match `TN=42661, FP=8, FN=13, TP=39`, `Recall=75%`, `Precision=82.98%`, `F1=0.7879`) — distinct from the durable Kafka/PostgreSQL ingestion pipeline.
+- Locally verified: **`225` backend tests passed (`2` skipped)**, **`14` frontend tests passed**, **`7/7` Docker containers healthy**, **`11/11` HTTP endpoints `200`**, **`3/3` Prometheus targets `up`**. Existing `v1.0.0` release tag unchanged; final commit/push pending mentor approval.
+
+---
+
 *Dataset-derived metrics in this roadmap come from the **ULB / Worldline Credit Card Fraud Detection** dataset ([Kaggle source](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)) by ULB Machine Learning Group & Worldline under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) and [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/). Original DataStack code is licensed under **Apache-2.0** ([LICENSE](LICENSE)), not the third-party dataset; see [DATA_LICENSES.md](DATA_LICENSES.md).*
