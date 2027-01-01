@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DataStack — Financial Fraud &amp; Risk Intelligence Platform</title>
+    <meta
+      name="description"
+      content="DataStack is a local-first financial fraud and risk intelligence platform combining reliable data engineering, chronological ML evaluation, and explainable risk scoring."
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#top" class="brand">
+          <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="28" height="28" rx="6" stroke="#111827" stroke-width="1.25" />
+            <polygon points="16,7 25,12 16,17 7,12" stroke="#111827" stroke-width="1.1" fill="#F3F4F6" />
+            <polyline points="7,16.5 16,21.5 25,16.5" stroke="#111827" stroke-width="1.1" />
+            <polyline points="7,21 16,26 25,21" stroke="#6B7280" stroke-width="0.9" />
+            <circle cx="16" cy="12" r="1.4" fill="#111827" />
+          </svg>
+          <span>
+            <span class="brand-kicker">FINANCIAL INTELLIGENCE</span>
+            <span class="brand-name">DataStack</span>
+          </span>
+        </a>
+
+        <button
+          type="button"
+          class="nav-toggle"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+          aria-label="Toggle navigation menu"
+        >
+          Menu
+        </button>
+
+        <nav id="primary-nav" class="site-nav" aria-label="Primary Navigation">
+          <a href="#stats">Metrics</a>
+          <a href="#demo">Demo</a>
+          <a href="#workflow">Workflow</a>
+          <a href="#results">Performance</a>
+          <a href="#architecture">Architecture</a>
+          <a href="#applications">Applications</a>
+          <a href="#limitations">Limitations</a>
+          <a
+            href="https://github.com/thekartikingle/DataStack"
+            target="_blank"
+            rel="noreferrer"
+            class="nav-cta"
+          >
+            GitHub Repository
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" class="container main-stack">
+      <!-- Scope Notice -->
+      <p id="top" class="scope-line">
+        Public portfolio showcase for DataStack. The full interactive application (FastAPI, Apache
+        Kafka, PostgreSQL, TreeSHAP, Prometheus, and Grafana) runs locally via Docker Compose.
+      </p>
+
+      <!-- 1. Hero -->
+      <section class="bp-card hero-grid" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="meta-label">DATASTACK // PORTFOLIO SHOWCASE</p>
+          <h1 id="hero-title">Financial Fraud &amp; Risk Intelligence Platform.</h1>
+          <p class="lead">
+            Built to solve rare-event fraud detection as an end-to-end engineering system: verified
+            data contracts, durable Kafka-to-PostgreSQL lineage, chronological model evaluation,
+            explainable risk triage, and hardened container deployment.
+          </p>
+          <div class="hero-actions">
+            <a href="#demo" class="btn btn-primary">Watch Demo</a>
+            <a
+              href="https://github.com/thekartikingle/DataStack"
+              target="_blank"
+              rel="noreferrer"
+              class="btn btn-secondary"
+            >
+              GitHub Repository
+            </a>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <svg viewBox="0 0 440 240" fill="none" class="blueprint-svg">
+            <defs>
+              <pattern id="bp-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" stroke="#111827" stroke-width="0.35" stroke-opacity="0.14" />
+              </pattern>
+            </defs>
+            <rect width="440" height="240" fill="#FAFAFA" />
+            <rect width="440" height="240" fill="url(#bp-grid)" />
+            <line x1="220" y1="0" x2="220" y2="240" stroke="#111827" stroke-width="0.4" stroke-opacity="0.22" stroke-dasharray="3 4" />
+            <line x1="0" y1="120" x2="440" y2="120" stroke="#111827" stroke-width="0.4" stroke-opacity="0.22" stroke-dasharray="3 4" />
+            <circle cx="220" cy="120" r="28" stroke="#111827" stroke-width="0.45" stroke-opacity="0.28" />
+            <circle cx="220" cy="120" r="52" stroke="#111827" stroke-width="0.35" stroke-opacity="0.24" />
+            <circle cx="220" cy="120" r="76" stroke="#111827" stroke-width="0.45" stroke-opacity="0.21" />
+            <circle cx="220" cy="120" r="100" stroke="#111827" stroke-width="0.35" stroke-opacity="0.18" stroke-dasharray="4 3" />
+            <circle cx="220" cy="120" r="124" stroke="#111827" stroke-width="0.45" stroke-opacity="0.14" />
+            <polygon points="220,38 290,79 290,161 220,202 150,161 150,79" stroke="#111827" stroke-width="1" stroke-opacity="0.7" />
+            <circle cx="220" cy="120" r="5" fill="#111827" />
+            <text x="16" y="24" fill="#6B7280" font-size="9" font-family="monospace">CHRONOLOGICAL SPLIT // 70 · 15 · 15</text>
+            <text x="16" y="226" fill="#6B7280" font-size="9" font-family="monospace">ADVISORY RISK TIERS // LOW · REVIEW · HIGH</text>
+          </svg>
+        </div>
+      </section>
+
+      <!-- 2. Key Verified Statistics -->
+      <section id="stats" class="section-block" aria-labelledby="stats-title">
+        <div class="section-head">
+          <p class="meta-label">Verified Measurements</p>
+          <h2 id="stats-title">Key Project Statistics</h2>
+        </div>
+        <div class="stats-grid">
+          <article class="bp-card stat-card">
+            <p class="meta-label">Historical Dataset</p>
+            <p class="stat-value">284,807</p>
+            <p class="stat-note">Audited ULB / Worldline transactions (492 fraud, 0.1727%)</p>
+          </article>
+          <article class="bp-card stat-card">
+            <p class="meta-label">Held-Out Test Split</p>
+            <p class="stat-value">42,721</p>
+            <p class="stat-note">Unseen chronological transactions (52 actual fraud cases)</p>
+          </article>
+          <article class="bp-card stat-card">
+            <p class="meta-label">Fraud Detection Recall</p>
+            <p class="stat-value">75%</p>
+            <p class="stat-note">39 of 52 actual fraud cases caught on held-out test data</p>
+          </article>
+          <article class="bp-card stat-card">
+            <p class="meta-label">Precision</p>
+            <p class="stat-value">82.98%</p>
+            <p class="stat-note">39 true frauds out of 47 alerts raised (only 8 false alarms)</p>
+          </article>
+          <article class="bp-card stat-card">
+            <p class="meta-label">Accuracy</p>
+            <p class="stat-value">99.95%</p>
+            <p class="stat-note">Reported alongside recall/precision because >99.8% are legitimate</p>
+          </article>
+          <article class="bp-card stat-card">
+            <p class="meta-label">Automated Tests</p>
+            <p class="stat-value">239</p>
+            <p class="stat-note">225 passing backend tests (2 skipped) + 14 passing frontend tests</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- 3. Project Demonstration -->
+      <section id="demo" class="section-block" aria-labelledby="demo-title">
+        <div class="section-head">
+          <p class="meta-label">Walkthrough</p>
+          <h2 id="demo-title">Project Demonstration</h2>
+        </div>
+        <div class="bp-card demo-grid">
+          <div class="demo-frame">
+            <div class="demo-placeholder">
+  <iframe
+    src="https://www.youtube-nocookie.com/embed/7_pTEDhtT7k"
+    title="DataStack Project Demonstration"
+    style="width:100%; aspect-ratio:16/9; border:0;"
+    loading="lazy"
+    referrerpolicy="strict-origin-when-cross-origin"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+    allowfullscreen>
+  </iframe>
+  <a href="https://www.youtube.com/watch?v=7_pTEDhtT7k"
+     target="_blank" rel="noopener noreferrer"
+     class="btn btn-secondary">
+    Watch on YouTube
+  </a>
+</div>
+          </div>
+          <div class="demo-steps">
+            <p class="meta-label">What the Local Application Covers</p>
+            <ol>
+              <li><strong>Overview:</strong> Operational KPIs, risk distribution, and live service availability.</li>
+              <li><strong>Fraud Detection:</strong> Interactive Quick Replay &amp; Full Evaluation with pause/resume/stop.</li>
+              <li><strong>Transactions:</strong> Paginated PostgreSQL explorer with ground-truth labels isolated.</li>
+              <li><strong>Fraud Investigation:</strong> On-demand risk scoring, plain-English drivers, and expandable SHAP charts.</li>
+              <li><strong>System Health:</strong> Real checks for API, model serving, PostgreSQL, and Apache Kafka.</li>
+              <li><strong>About DataStack:</strong> Expandable Model Performance, Risk Policy, Registry, and historical Drift Diagnostics.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Fraud Detection Workflow -->
+      <section id="workflow" class="section-block" aria-labelledby="workflow-title">
+        <div class="section-head">
+          <p class="meta-label">How It Works</p>
+          <h2 id="workflow-title">Fraud Detection Workflow</h2>
+        </div>
+        <div class="workflow-grid">
+          <article class="bp-card step-card">
+            <p class="meta-label">Step 01</p>
+            <h3>Verified Historical Replay</h3>
+            <p>
+              Transactions are read in chronological order after verifying the dataset SHA-256
+              checksum. Each record receives a deterministic <code>event_id</code>.
+            </p>
+          </article>
+          <article class="bp-card step-card">
+            <p class="meta-label">Step 02</p>
+            <h3>Strict Label Isolation</h3>
+            <p>
+              Ground-truth <code>Class</code> labels are stripped from all model inputs and stored
+              separately so the model never sees answers during scoring.
+            </p>
+          </article>
+          <article class="bp-card step-card">
+            <p class="meta-label">Step 03</p>
+            <h3>Random Forest Scoring</h3>
+            <p>
+              The verified Random Forest champion scores 30 input features (<code>Time</code>,
+              <code>Amount</code>, <code>V1–V28</code>) without retraining or test-set tuning.
+            </p>
+          </article>
+          <article class="bp-card step-card">
+            <p class="meta-label">Step 04</p>
+            <h3>Three-Tier Advisory Triage</h3>
+            <p>
+              A validation-only policy routes scores into <strong>Low Risk</strong>,
+              <strong>Needs Review</strong>, or <strong>High Risk</strong> to balance recall with
+              analyst queue limits.
+            </p>
+          </article>
+          <article class="bp-card step-card">
+            <p class="meta-label">Step 05</p>
+            <h3>Plain-English Explanations</h3>
+            <p>
+              TreeSHAP highlights the top features pushing a transaction's score higher or lower,
+              without inventing meanings for anonymized PCA components.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- 5. Model Performance -->
+      <section id="results" class="section-block" aria-labelledby="results-title">
+        <div class="section-head">
+          <p class="meta-label">Chronological Held-Out Test Split (42,721 Transactions)</p>
+          <h2 id="results-title">Genuine Model Evaluation Results</h2>
+        </div>
+
+        <div class="cm-grid">
+          <article class="bp-card cm-card">
+            <p class="meta-label">Actual Fraud Cases</p>
+            <p class="stat-value">52</p>
+            <p class="stat-note">Total confirmed frauds in held-out test window</p>
+          </article>
+          <article class="bp-card cm-card cm-highlight">
+            <p class="meta-label">Correctly Detected (TP)</p>
+            <p class="stat-value">39</p>
+            <p class="stat-note">75.00% Fraud Detection Rate (Recall)</p>
+          </article>
+          <article class="bp-card cm-card">
+            <p class="meta-label">Missed Fraud (FN)</p>
+            <p class="stat-value">13</p>
+            <p class="stat-note">Frauds below the fixed classification threshold</p>
+          </article>
+          <article class="bp-card cm-card">
+            <p class="meta-label">False Alarms (FP)</p>
+            <p class="stat-value">8</p>
+            <p class="stat-note">Out of 42,669 legitimate transactions (42,661 cleared)</p>
+          </article>
+        </div>
+
+        <div class="bp-card table-card">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model Family</th>
+                  <th>Val AP</th>
+                  <th>Test AP</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1 Score</th>
+                  <th>Confusion Matrix (TN / FP / FN / TP)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Majority All-Zero Baseline</td>
+                  <td>—</td>
+                  <td>0.0012</td>
+                  <td>0.00%</td>
+                  <td>0.00%</td>
+                  <td>0.00%</td>
+                  <td>42,669 / 0 / 52 / 0</td>
+                </tr>
+                <tr>
+                  <td>Logistic Regression (Baseline)</td>
+                  <td>0.8394</td>
+                  <td>0.7069</td>
+                  <td>94.29%</td>
+                  <td>63.46%</td>
+                  <td>75.86%</td>
+                  <td>42,667 / 2 / 19 / 33</td>
+                </tr>
+                <tr class="row-selected">
+                  <td><strong>Random Forest (Champion v2)</strong></td>
+                  <td><strong>0.8764</strong></td>
+                  <td><strong>0.7803</strong></td>
+                  <td><strong>82.98%</strong></td>
+                  <td><strong>75.00%</strong></td>
+                  <td><strong>78.79%</strong></td>
+                  <td><strong>42,661 / 8 / 13 / 39</strong></td>
+                </tr>
+                <tr>
+                  <td>XGBoost (CPU)</td>
+                  <td>0.8676</td>
+                  <td>0.7621</td>
+                  <td>78.00%</td>
+                  <td>75.00%</td>
+                  <td>76.47%</td>
+                  <td>42,658 / 11 / 13 / 39</td>
+                </tr>
+                <tr>
+                  <td>Isolation Forest (Unsupervised)</td>
+                  <td>0.0396</td>
+                  <td>0.0533</td>
+                  <td>8.70%</td>
+                  <td>50.00%</td>
+                  <td>14.81%</td>
+                  <td>42,396 / 273 / 26 / 26</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Architecture & Technology Stack -->
+      <section id="architecture" class="section-block" aria-labelledby="arch-title">
+        <div class="section-head">
+          <p class="meta-label">System Design</p>
+          <h2 id="arch-title">Architecture &amp; Technology Stack</h2>
+        </div>
+
+        <div class="arch-split">
+          <article class="bp-card arch-card">
+            <p class="meta-label">Path A // Durable Ingestion Pipeline</p>
+            <h3>Kafka &amp; PostgreSQL Lineage</h3>
+            <p>
+              Historical CLI replay publishes inference-only events to Apache Kafka KRaft. A
+              manual-commit consumer writes canonical transactions and Kafka coordinates to
+              PostgreSQL <strong>before</strong> committing offsets synchronously (at-least-once
+              delivery with idempotent storage).
+            </p>
+          </article>
+          <article class="bp-card arch-card">
+            <p class="meta-label">Path B // Interactive Evaluation &amp; Serving</p>
+            <h3>In-Memory Replay &amp; FastAPI</h3>
+            <p>
+              The FastAPI backend loads the checksum-verified MLflow champion at startup, executes
+              Quick Replay and Full Evaluation in memory over the held-out test split without
+              altering persisted tables, and serves on-demand TreeSHAP explanations behind Nginx.
+            </p>
+          </article>
+        </div>
+
+        <div class="bp-card table-card">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Layer</th>
+                  <th>Technologies</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Data &amp; Contracts</strong></td>
+                  <td>Python 3.11, pandas 2.3.3, NumPy 2.4.6, SHA-256 deterministic event identity</td>
+                </tr>
+                <tr>
+                  <td><strong>Streaming &amp; Storage</strong></td>
+                  <td>Apache Kafka 3.9.0 KRaft (<code>confluent-kafka</code>), PostgreSQL 16.6 (<code>psycopg</code>, <code>psycopg_pool</code>)</td>
+                </tr>
+                <tr>
+                  <td><strong>ML, XAI &amp; Governance</strong></td>
+                  <td>scikit-learn 1.9.1, XGBoost 3.2.0, SHAP 0.51.0 (TreeSHAP), MLflow 3.19.0, joblib 1.6.0</td>
+                </tr>
+                <tr>
+                  <td><strong>Serving &amp; Edge Security</strong></td>
+                  <td>FastAPI, Uvicorn, Pydantic v2, Nginx 1.30.9, server-side <code>X-API-Key</code> injection</td>
+                </tr>
+                <tr>
+                  <td><strong>Frontend Console</strong></td>
+                  <td>React 19, TypeScript (strict), Tailwind CSS, Recharts, TanStack Query</td>
+                </tr>
+                <tr>
+                  <td><strong>Observability &amp; CI</strong></td>
+                  <td>Prometheus v2.55.1, Grafana 11.3.1, Docker Compose, GitHub Actions, Trivy, Gitleaks, pip-audit</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. Industry Applications -->
+      <section id="applications" class="section-block" aria-labelledby="apps-title">
+        <div class="section-head">
+          <p class="meta-label">Use Cases</p>
+          <h2 id="apps-title">Industry Applications</h2>
+        </div>
+        <div class="apps-grid">
+          <article class="bp-card app-card">
+            <h3>Banking</h3>
+            <p>
+              Support fraud investigation teams with explainable risk tiers, audit-ready event
+              lineage, and clear separation between model scores and human escalation decisions.
+            </p>
+          </article>
+          <article class="bp-card app-card">
+            <h3>Fintech</h3>
+            <p>
+              Combine chronological validation discipline and PSI/KS distribution monitoring to catch
+              changing transaction patterns before adjusting review workflows.
+            </p>
+          </article>
+          <article class="bp-card app-card">
+            <h3>Payment Processing</h3>
+            <p>
+              Triage high-volume transaction streams under strict analyst alert-rate budgets
+              (<code>3.86 / 1,000</code> alerts in validation policy) to reduce manual false alarms.
+            </p>
+          </article>
+          <article class="bp-card app-card">
+            <h3>E-Commerce</h3>
+            <p>
+              Prioritize high-risk orders for manual verification while letting low-risk checkout
+              activity proceed without unnecessary customer friction.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- 8. Limitations, Attribution & Licensing -->
+      <section id="limitations" class="section-block" aria-labelledby="lim-title">
+        <div class="section-head">
+          <p class="meta-label">Governance &amp; Transparency</p>
+          <h2 id="lim-title">Limitations, Dataset Attribution &amp; Licensing</h2>
+        </div>
+        <div class="lim-grid">
+          <article class="bp-card lim-card">
+            <h3>Known Limitations</h3>
+            <ul>
+              <li><strong>Historical replay only:</strong> Uses the 2013 ULB/Worldline dataset; not connected to live payment networks or customer accounts.</li>
+              <li><strong>Anonymized features:</strong> <code>V1–V28</code> are PCA components without merchant, location, or device semantics.</li>
+              <li><strong>Uncalibrated scores:</strong> Balanced class weights produce ranking signals rather than true posterior fraud probabilities.</li>
+              <li><strong>Local single-node stack:</strong> Production use would require TLS, HA brokers/databases, RBAC, and model calibration.</li>
+              <li><strong>Not production-security-cleared:</strong> Unfixed Debian 13 OS CVEs, infra CVEs, and a time-limited <code>pillow==13.0.0</code> CI exception (expiring <code>2027-03-31</code>) are documented in <code>SECURITY.md</code>.</li>
+            </ul>
+          </article>
+          <article class="bp-card lim-card">
+            <h3>Dataset Attribution &amp; Licenses</h3>
+            <p>
+              Dataset metrics derive from the <strong>ULB / Worldline Credit Card Fraud Detection</strong>
+              dataset (<a href="https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud" target="_blank" rel="noreferrer">Kaggle source</a>)
+              by the Machine Learning Group, Universit&eacute; Libre de Bruxelles (ULB) and Worldline,
+              licensed under <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noreferrer">ODbL 1.0</a>
+              (database) and <a href="https://opendatacommons.org/licenses/dbcl/1-0/" target="_blank" rel="noreferrer">DbCL 1.0</a>
+              (contents).
+            </p>
+            <p>
+              Raw datasets, derived data, and trained model artifacts are kept strictly local and are
+              <strong>not</strong> redistributed in this repository or GitHub Pages site.
+            </p>
+            <p>
+              Original DataStack source code and documentation are licensed under
+              <a href="https://github.com/thekartikingle/DataStack/blob/main/LICENSE" target="_blank" rel="noreferrer">Apache-2.0</a>,
+              which applies solely to original project code—not to the third-party dataset.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- 9. Footer -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <p class="footer-brand">DATASTACK</p>
+          <p class="footer-copy">
+            Designed &amp; Developed by <strong>Kartik Ingle</strong>. &copy; 2026 Kartik Ingle. All
+            rights reserved.
+          </p>
+        </div>
+        <a
+          href="https://github.com/thekartikingle/DataStack"
+          target="_blank"
+          rel="noreferrer"
+          class="btn btn-secondary"
+        >
+          GitHub Repository
+        </a>
+      </div>
+    </footer>
+
+    <script src="./script.js"></script>
+  </body>
+</html>
