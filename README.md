@@ -51,6 +51,20 @@
 Watch the complete demonstration of DataStack's working fraud detection platform, historical transaction replay, risk assessment and explainable AI.
 </div>
 
+## Public Project Showcase
+
+**[Explore DataStack →](https://thekartikingle.github.io/DataStack/)**
+
+Explore the project's architecture, fraud detection workflow,
+verified model performance, technology stack, industry
+applications and recorded demonstration.
+
+The showcase is publicly hosted on GitHub Pages and does not
+require local installation.
+
+> The public showcase is informational. The complete interactive
+> fraud detection platform runs locally using Docker Compose.
+
 > **Scope & Safety Notice:** DataStack is a local-first portfolio engineering platform operating on **historical ULB/Worldline dataset replay**. It is **not** live banking software, **not** PCI DSS–certified, and **not** production-security-cleared. All risk tiers are **advisory recommendations** for human analysts and never approve, block, or execute real payments.
 
 ---
